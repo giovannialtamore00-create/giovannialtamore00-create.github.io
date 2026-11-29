@@ -211,64 +211,409 @@ button,.cell,.hslot,.slot,.pkc{touch-action:manipulation}
 <script>
 (function(){
 'use strict';
+/* Lingua: 'it' (default) o 'en'. Scelta salvata in localStorage (lc_lang); cambiarla ricarica la pagina. */
+const LANG=(function(){try{return localStorage.getItem('lc_lang')==='en'?'en':'it';}catch(e){return 'it';}})();
+try{document.documentElement.lang=LANG;}catch(e){}
+const EN={
+ 'Può essere posizionata solo adiacente a una tua carta.':'Can only be placed adjacent to one of your cards.',
+ 'Blocca gli angoli per un turno: nessuno può piazzarvi carte.':'Blocks the corners for one turn: nobody can place cards there.',
+ 'Scava: può essere posizionato al posto di una carta avversaria. Scavare richiede due turni: la carta resta in attesa e arriva sul campo all\'inizio del tuo turno successivo (quel turno non giochi altre carte); la carta avversaria va nel suo cimitero solo allora. Se la casella è bloccata, Martin è bloccato: fai un\'altra mossa e poi torna in mano. Su una casella vuota si gioca normalmente.':'Digs: can be placed on top of an opponent\'s card. Digging takes two turns: the card waits and arrives on the board at the start of your next turn (that turn you play no other cards); only then does the opponent\'s card go to their graveyard. If the square is blocked, Martin is blocked: make another move and he returns to your hand. On an empty square he is played normally.',
+ 'Quando posizionata, mangia 2 punti a una carta avversaria adiacente a scelta: la carta perde 2 punti finché la Plant è in campo e la Plant li guadagna (anche se la carta viene distrutta).':'When placed, eats 2 points from an adjacent opponent\'s card of your choice: that card loses 2 points while the Plant is on the board, and the Plant gains them (even if the card is destroyed).',
+ 'Le tue carte adiacenti ottengono +2 punti.':'Your adjacent cards get +2 points.',
+ 'Raddoppia i bonus e i malus che ottiene.':'Doubles the bonuses and penalties it receives.',
+ 'Quando entra, mette una bomba in uno spazio vuoto adiacente a scelta. Una carta avversaria giocata sulla bomba la fa innescare e subisce −4 (le trappole non scattano sulle tue carte).':'When it enters, places a bomb on an adjacent empty space of your choice. An opponent\'s card played on the bomb sets it off and takes −4 (traps never trigger on your own cards).',
+ 'Congela due spazi adiacenti a scelta per due turni completi (due tuoi e due dell\'avversario). Il congelamento è uno stato, non una trappola: le carte lì (anche le tue) hanno 0 punti e nessun effetto.':'Freezes two adjacent spaces of your choice for two full turns (two of yours and two of the opponent\'s). Freeze is a status, not a trap: cards there (yours too) have 0 points and no effect.',
+ 'Una carta avversaria sul campo, scelta a caso, ha −2 punti finché la Queen Bee è in campo.':'A random opponent\'s card on the board has −2 points while the Queen Bee is on the board.',
+ 'Quando entra, posiziona ragnatele in tutti gli spazi vuoti adiacenti. Ogni carta avversaria giocata su una ragnatela subisce −1 (le ragnatele restano finché non scattano).':'When it enters, places webs on all adjacent empty spaces. Each opponent\'s card played on a web takes −1 (webs stay until they trigger).',
+ 'Pesca una carta.':'Draw a card.',
+ 'Riprendi in mano una carta dal tuo cimitero.':'Take a card from your graveyard back into your hand.',
+ 'Resta in campo per un turno. All\'inizio del tuo turno successivo esplode: infligge 5 danni a una carta avversaria adiacente a scelta e va nel cimitero (una sola volta).':'Stays on the board for one turn. At the start of your next turn it explodes: deals 5 damage to an adjacent opponent\'s card of your choice and goes to the graveyard (once only).',
+ 'Blocca per sempre la posizione in cui viene giocata: non si può scavare né sostituire.':'Permanently locks the square it is played on: it cannot be dug or replaced.',
+ 'Blocca per un turno una posizione adiacente a scelta.':'Blocks an adjacent square of your choice for one turn.',
+ 'Subisce i malus di punti al posto delle tue carte adiacenti (bombe, ragnatele, veleno, effetti di carte). Non vale per le aure e i legami.':'Takes point penalties in place of your adjacent cards (bombs, webs, poison, card effects). Does not apply to auras and links.',
+ 'Immune al congelamento: se la sua casella è congelata, invece di perdere i punti ottiene +2.':'Immune to freeze: if its square is frozen, it gains +2 instead of losing its points.',
+ 'Non può essere posizionata negli angoli. Dopo essere stata congelata, quando finisce l\'effetto del congelamento, subisce un −2 permanente.':'Cannot be placed in the corners. After being frozen, when the freeze ends, it takes a permanent −2.',
+ 'Alla fine di ogni turno (di chiunque), un secondo dopo la mossa, lancia una pallina contro una tua avversaria a caso: −1 punto.':'At the end of every turn (anyone\'s), one second after the move, throws a ball at a random opponent\'s card: −1 point.',
+ 'Quando entra, sceglie a caso una carta dalla mano dell\'avversario e gliela fa scartare (va nel suo cimitero).':'When it enters, picks a random card from the opponent\'s hand and makes them discard it (it goes to their graveyard).',
+ 'L\'avversario non può pescare per due turni.':'The opponent cannot draw for two turns.',
+ 'Disinnesca una trappola avversaria adiacente a caso.':'Disarms a random adjacent opponent\'s trap.',
+ 'Disinnesca una trappola avversaria a scelta sul campo.':'Disarms an opponent\'s trap of your choice on the board.',
+ 'Scegli tu una carta avversaria sul campo: torna nella mano del suo proprietario (pulita).':'Choose an opponent\'s card on the board: it returns to its owner\'s hand (clean).',
+ 'Finché è in campo, le carte avversarie adiacenti hanno −1 punto (anche quelle giocate dopo di lei).':'While it is on the board, adjacent opponent\'s cards have −1 point (including those played after it).',
+ 'Scegli due tue carte sul campo (non lei stessa): ottengono +2 punti finché la Lumber Mill è in campo.':'Choose two of your cards on the board (not itself): they get +2 points while the Lumber Mill is on the board.',
+ 'Ottiene +2 punti finché si trova nella riga 1.':'Gets +2 points while it is in row 1.',
+ 'Sostituisce una carta sul campo, tua o avversaria (la carta sostituita torna nella mano del suo proprietario): non può essere giocata in spazi vuoti.':'Replaces a card on the board, yours or the opponent\'s (the replaced card returns to its owner\'s hand): cannot be played on empty spaces.',
+ 'Dopo due turni dell\'avversario, all\'inizio del tuo turno si evolve in Demonic Dog (5 punti). Se viene distrutta prima non si evolve; se muore il Dog, va nel cimitero come Demonic Puppy.':'After two opponent turns, at the start of your turn it evolves into Demonic Dog (5 points). If destroyed earlier it does not evolve; if the Dog dies, it goes to the graveyard as Demonic Puppy.',
+ 'Evoluzione di Demonic Puppy.':'Evolution of Demonic Puppy.',
+ 'Se giocata su una tua trappola, puoi lanciare quella trappola su una carta avversaria a scelta e farla scattare.':'If played on one of your traps, you can throw that trap at an opponent\'s card of your choice and trigger it.',
+ 'Quando entra, posiziona due spine in due spazi vuoti a scelta. Una carta avversaria giocata su una spina subisce −2.':'When it enters, places two spikes on two empty spaces of your choice. An opponent\'s card played on a spike takes −2.',
+ 'Quando entra, semina il veleno su una posizione a scelta (anche occupata): −1 alla fine di ogni turno (di chiunque) alle carte su quella posizione, per 2 turni completi. Il malus resta anche dopo la fine del veleno.':'When it enters, sows poison on a square of your choice (even an occupied one): −1 at the end of every turn (anyone\'s) to cards on that square, for 2 full turns. The penalty stays even after the poison ends.',
+ 'Dopo due turni interi dalla sua entrata in campo, lei e le tue carte adiacenti ottengono +1.':'Two full turns after entering the board, it and your adjacent cards get +1.',
+ 'Quando entra, scegli una carta avversaria adiacente: dopo un turno dell\'avversario, all\'inizio del tuo turno infligge −3 a quella carta e, se la distrugge, prende il suo posto.':'When it enters, choose an adjacent opponent\'s card: after one opponent turn, at the start of your turn it deals −3 to that card and, if it destroys it, takes its place.',
+ 'Quando entra, infligge −1 a una carta avversaria a scelta.':'When it enters, deals −1 to an opponent\'s card of your choice.',
+ 'Quando entra, scegli una carta avversaria adiacente: dopo ogni turno (di chiunque) le ruba 1 punto, finché una delle due carte non viene distrutta.':'When it enters, choose an adjacent opponent\'s card: after every turn (anyone\'s) it steals 1 point from it, until one of the two cards is destroyed.',
+ 'Finché è in campo, tutte le tue altre carte ottengono +1.':'While it is on the board, all your other cards get +1.',
+ 'La prima carta giocata dall\'avversario in una posizione adiacente allo Sticky Caterpilar non può attivare il suo effetto.':'The first card the opponent plays on a square adjacent to the Sticky Caterpilar cannot activate its effect.',
+ 'Ottiene +3 punti se posizionato al centro del campo (B2).':'Gets +3 points if placed in the centre of the board (B2).',
+ 'Alla fine di ogni tuo turno congela per un turno intero (il tuo e quello dell\'avversario) una posizione adiacente a caso (quelle già congelate sono escluse).':'At the end of each of your turns, freezes a random adjacent square for one full turn (yours and the opponent\'s) (squares already frozen are excluded).',
+ 'Quando viene giocata, scegli una carta avversaria adiacente: copia il suo livello originale (punti base) e lo somma al proprio. Una volta sola.':'When played, choose an adjacent opponent\'s card: copies its original level (base points) and adds it to its own. Once only.',
+ 'Non subisce malus di punti dagli effetti delle carte. Non è immune alle trappole né agli effetti di stato (congelamento, veleno).':'Takes no point penalties from card effects. Not immune to traps or status effects (freeze, poison).',
+ 'Resta in campo per un turno. All\'inizio del tuo turno successivo esplode: −3 punti a tutte le carte adiacenti, comprese le tue, e va nel cimitero.':'Stays on the board for one turn. At the start of your next turn it explodes: −3 points to all adjacent cards, yours included, and goes to the graveyard.',
+ 'Congela tutte le posizioni adiacenti per due turni completi (due tuoi e due dell\'avversario). Il congelamento è uno stato: le carte lì (anche le tue) hanno 0 punti e nessun effetto.':'Freezes all adjacent squares for two full turns (two of yours and two of the opponent\'s). Freeze is a status: cards there (yours too) have 0 points and no effect.',
+ 'Sposta una carta a scelta (tua o avversaria) in un\'altra posizione vuota a scelta. Se c\'è una trappola, scatta; può finire su posizioni con stati attivi, non su posizioni bloccate.':'Moves a card of your choice (yours or the opponent\'s) to another empty square of your choice. If there is a trap, it triggers; it can land on squares with active statuses, not on blocked squares.',
+ 'Quando entra in campo infligge −1 a tutte le carte avversarie adiacenti.':'When it enters the board, deals −1 to all adjacent opponent\'s cards.',
+ 'Quando viene giocata, scegli una carta adiacente: finché il Wall è in campo e la carta resta lì, è protetta da malus ed effetti di stato (congelamento, veleno).':'When played, choose an adjacent card: while the Wall is on the board and the card stays there, it is protected from penalties and status effects (freeze, poison).',
+ 'Semina il veleno su due posizioni adiacenti a scelta (anche occupate): −1 alla fine di ogni turno (di chiunque) alle carte su quelle posizioni, per 3 turni completi. Il malus resta anche dopo la fine del veleno.':'Sows poison on two adjacent squares of your choice (even occupied ones): −1 at the end of every turn (anyone\'s) to cards on those squares, for 3 full turns. The penalty stays even after the poison ends.',
+ 'Immune agli effetti di stato (congelamento, veleno).':'Immune to status effects (freeze, poison).',
+ 'Immune agli effetti delle trappole (bombe, ragnatele).':'Immune to trap effects (bombs, webs).',
+ 'Dancer Whale: −2 (fine congelamento)':'Dancer Whale: −2 (freeze ended)',
+ 'Mutilated Octopus è immune alla trappola':'Mutilated Octopus is immune to the trap',
+ 'Scegli la carta avversaria adiacente da cui rubare 2 punti':'Choose the adjacent opponent\'s card to steal 2 points from',
+ 'Carnivorous Plant mangia 2 punti':'Carnivorous Plant eats 2 points',
+ 'Scegli lo spazio vuoto adiacente per la bomba':'Choose the adjacent empty space for the bomb',
+ 'Scegli due spazi adiacenti da congelare':'Choose two adjacent spaces to freeze',
+ 'Young Turtle: l\'avversario non ha carte in mano':'Young Turtle: the opponent has no cards in hand',
+ 'Scegli due spazi vuoti per le spine':'Choose two empty spaces for the spikes',
+ 'Scegli la posizione da avvelenare':'Choose the square to poison',
+ 'Scegli la carta avversaria da colpire (−1)':'Choose the opponent\'s card to hit (−1)',
+ 'Scegli la carta avversaria adiacente da caricare':'Choose the adjacent opponent\'s card to charge',
+ 'Crazy Bull punta questa carta':'Crazy Bull targets this card',
+ 'Scegli la carta avversaria adiacente a cui rubare punti':'Choose the adjacent opponent\'s card to steal points from',
+ 'Annoying Parasite si attacca a questa carta':'Annoying Parasite attaches to this card',
+ 'Scegli la carta avversaria su cui lanciare la trappola':'Choose the opponent\'s card to throw the trap at',
+ 'Machine Gun Taeg lancia la trappola':'Machine Gun Taeg throws the trap',
+ 'Scegli una carta dal tuo cimitero':'Choose a card from your graveyard',
+ ' dal cimitero':' from the graveyard',
+ 'Scegli la posizione adiacente da bloccare':'Choose the adjacent square to block',
+ 'Phantom Coral: l\'avversario non pescherà per due turni':'Phantom Coral: the opponent will not draw for two turns',
+ 'Scegli la trappola avversaria da disinnescare':'Choose the opponent\'s trap to disarm',
+ 'Scegli la carta avversaria da far tornare in mano':'Choose the opponent\'s card to send back to hand',
+ 'Scegli due tue carte (+2 ciascuna)':'Choose two of your cards (+2 each)',
+ 'Scegli la carta avversaria adiacente di cui copiare il livello':'Choose the adjacent opponent\'s card whose level to copy',
+ 'Yellow Parrot copia il livello di ':'Yellow Parrot copies the level of ',
+ 'Scegli la carta adiacente da proteggere':'Choose the adjacent card to protect',
+ 'Scegli due posizioni adiacenti da avvelenare':'Choose two adjacent squares to poison',
+ 'Scegli la carta da spostare e la posizione vuota di arrivo':'Choose the card to move and the empty square to move it to',
+ ' da ':' from ',
+ ' a ':' to ',
+ ' torna in mano':' returns to hand',
+ 'Hopeless Boy esplode!':'Hopeless Boy explodes!',
+ 'Martin the Digger è stato bloccato! Fai un\'altra mossa, poi torna in mano':'Martin the Digger was blocked! Make another move, then he returns to your hand',
+ 'Atomic Bomb esplode!':'Atomic Bomb explodes!',
+ 'Crazy Bull prende il suo posto':'Crazy Bull takes its place',
+ 'Crazy Bull carica!':'Crazy Bull charges!',
+ 'La partita è finita':'The game is over',
+ 'Non è il tuo turno':'It\'s not your turn',
+ 'Scegli prima la carta da riprendere in mano (Javelin Thrower)':'First choose the card to take back into your hand (Javelin Thrower)',
+ 'Nessuna scelta da fare':'No choice to make',
+ 'Scelta non valida':'Invalid choice',
+ 'Scegli prima il bersaglio di Hopeless Boy':'First choose Hopeless Boy\'s target',
+ 'Nessuna esplosione da risolvere':'No explosion to resolve',
+ 'Bersaglio non valido':'Invalid target',
+ 'Carta non in mano':'Card not in hand',
+ 'Posizione non valida':'Invalid square',
+ 'Sticky Caterpilar: l\'effetto di ':'Sticky Caterpilar: the effect of ',
+ ' non si attiva':' does not activate',
+ 'Queen Bee punge a caso: −2':'Queen Bee stings at random: −2',
+ 'Riprende ':'Takes back ',
+ 'Bricks Wall protegge ':'Bricks Wall protects ',
+ 'Nerd Developer sposta ':'Nerd Developer moves ',
+ 'Demonic Puppy si evolve in Demonic Dog!':'Demonic Puppy evolves into Demonic Dog!',
+ 'Annoying Parasite ruba 1 punto':'Annoying Parasite steals 1 point',
+ 'Mossa sconosciuta':'Unknown move',
+ '<div class="center"><h1>Luke Carder</h1><p>Gioco di carte 3x3 per due. Una partita, 1 contro 1.</p>':'<div class="center"><h1>Luke Carder</h1><p>A 3x3 card game for two. One match, 1 vs 1.</p>',
+ '<div class="bar bad">Con questo accesso non puoi giocare: serve il permesso di Contributor sull\'artefatto.</div>':'<div class="bar bad">With this access you can\'t play: you need Contributor permission on the artifact.</div>',
+ '<div class="menucol"><p style="margin:0;text-align:center">Scegli la difficoltà del bot</p><button class="btn pri" data-act="solo-easy">Facile</button><button class="btn" data-act="solo-hard">Difficile</button><button class="btn" data-act="solo-back">Indietro</button></div>':'<div class="menucol"><p style="margin:0;text-align:center">Choose the bot difficulty</p><button class="btn pri" data-act="solo-easy">Easy</button><button class="btn" data-act="solo-hard">Hard</button><button class="btn" data-act="solo-back">Back</button></div>',
+ '<div class="menucol"><button class="btn pri" data-act="host">Host</button><button class="btn" data-act="joinopen">Join</button><button class="btn" data-act="solo">Giocatore singolo</button><button class="btn" data-act="deck">Deck</button><button class="btn" data-act="cards">Cards</button><button class="btn" data-act="rules">Regole</button></div>':'<div class="menucol"><button class="btn pri" data-act="host">Host</button><button class="btn" data-act="joinopen">Join</button><button class="btn" data-act="solo">Single player</button><button class="btn" data-act="deck">Deck</button><button class="btn" data-act="cards">Cards</button><button class="btn" data-act="rules">Rules</button></div>',
+ 'Giochi con il tuo Deck.':'You play with your Deck.',
+ 'Per giocare completa prima il tuo Deck (9 carte).':'To play, first complete your Deck (9 cards).',
+ '<div class="row"><input id="codein" class="code" maxlength="5" placeholder="CODICE" autocomplete="off" autocapitalize="characters" aria-label="Codice partita"><button class="btn pri" data-act="join">Entra</button></div>':'<div class="row"><input id="codein" class="code" maxlength="5" placeholder="CODE" autocomplete="off" autocapitalize="characters" aria-label="Game code"><button class="btn pri" data-act="join">Enter</button></div>',
+ '">Rimuovi</button>':'">Remove</button>',
+ '">Scegli una carta ':'">Choose a card: ',
+ '</b><span class="sp"></span><button class="btn sm" data-act="dpickclose">Chiudi</button></div>':'</b><span class="sp"></span><button class="btn sm" data-act="dpickclose">Close</button></div>',
+ '<div class="wide"><div class="row"><h2>Deck</h2><span class="sp"></span><button class="btn pri" data-act="menu">Torna al menu</button></div>':'<div class="wide"><div class="row"><h2>Deck</h2><span class="sp"></span><button class="btn pri" data-act="menu">Back to menu</button></div>',
+ '<p style="color:var(--mute);margin:0">9 carte tutte diverse: 1 Legendary, 3 Rare, 5 Common. Tocca uno spazio vuoto per scegliere la carta; tocca una carta inserita per rimuoverla. Il deck si salva da solo e si usa nella modalità Classic.</p>':'<p style="color:var(--mute);margin:0">9 cards, all different: 1 Legendary, 3 Rare, 5 Common. Tap an empty slot to choose a card; tap a placed card to remove it. The deck saves itself and is used in Classic mode.</p>',
+ '<span class="sp"></span><button class="btn warn sm" data-act="dclear">Svuota deck</button></div>':'<span class="sp"></span><button class="btn warn sm" data-act="dclear">Clear deck</button></div>',
+ ' · deck pronto ✓':' · deck ready ✓',
+ '</b><span style="color:var(--mute);font-size:12px">Si gioca con il Deck ':'</b><span style="color:var(--mute);font-size:12px">You play with Deck ',
+ ' (l\'ultimo selezionato)</span></div>':' (the last one selected)</span></div>',
+ '<div class="wide"><div class="row"><h2>Cards</h2><span class="sp"></span><button class="btn pri" data-act="menu">Torna al menu</button></div>':'<div class="wide"><div class="row"><h2>Cards</h2><span class="sp"></span><button class="btn pri" data-act="menu">Back to menu</button></div>',
+ ' carte. Ogni mazzo ha 9 carte: 1 Legendary, 3 Rare e 5 Common. In modalità Random sono casuali, in Classic usi il tuo Deck (le ripetizioni tra i due giocatori sono ammesse).</p>':' cards. Each deck has 9 cards: 1 Legendary, 3 Rare and 5 Common. In Random mode they are random; in Classic you use your Deck (both players may have the same cards).</p>',
+ '<h3 class="rl common">Set 2 — in prova, non ancora nel Deck (':'<h3 class="rl common">Set 2 — in testing, not yet in the Deck (',
+ '<div class="center"><h2>In attesa dell\'avversario…</h2>':'<div class="center"><h2>Waiting for the opponent…</h2>',
+ '<p>Dai questo codice al tuo amico: deve aprire questo stesso link e premere Join.</p><div class="bigcode">':'<p>Give this code to your friend: they must open this same link and press Join.</p><div class="bigcode">',
+ '</div><div class="row"><button class="btn" data-act="copy">Copia codice</button></div>':'</div><div class="row"><button class="btn" data-act="copy">Copy code</button></div>',
+ '<p>Sei dentro la partita ':'<p>You are in game ',
+ '. Si parte tra un attimo.</p>':'. Starting in a moment.</p>',
+ '<div class="row"><button class="btn" data-act="exit">Annulla e torna al menu</button></div>':'<div class="row"><button class="btn" data-act="exit">Cancel and back to menu</button></div>',
+ '</h2><div class="row"><button class="btn pri" data-act="menu">Torna al menu</button></div></div>':'</h2><div class="row"><button class="btn pri" data-act="menu">Back to menu</button></div></div>',
+ '<div class="bar bad">Sei sicuro di voler uscire? La partita verrà annullata. <button class="btn warn sm" data-act="exityes">Sì, esci</button><button class="btn sm" data-act="exitno">No</button></div>':'<div class="bar bad">Are you sure you want to leave? The game will be cancelled. <button class="btn warn sm" data-act="exityes">Yes, leave</button><button class="btn sm" data-act="exitno">No</button></div>',
+ '<h3>Effetto carta</h3><div class="meta">Passa il mouse (o tocca) una carta per leggerne l\'effetto.</div>':'<h3>Card effect</h3><div class="meta">Hover over (or tap) a card to read its effect.</div>',
+ ' · ora ':' · now ',
+ '</span> · Punti base ':'</span> · Base points ',
+ 'Avversario':'Opponent',
+ 'avversario':'opponent',
+ 'Avv.':'Opp.',
+ 'Tu':'You',
+ 'tu':'you',
+ '" title="Martin the Digger sta scavando: arriva all\'inizio del prossimo turno di ':'" title="Martin the Digger is digging: arrives at the start of the next turn of ',
+ 'chi scava (tu)':'the digger (you)',
+ 'chi scava':'the digger',
+ 'Bomba':'Bomb',
+ 'Spine':'Spikes',
+ 'Ragnatela':'Web',
+ '" title="Veleno">☠️<small>⏳':'" title="Poison">☠️<small>⏳',
+ 'Javelin Thrower: scegli una tua carta da riprendere in mano':'Javelin Thrower: choose one of your cards to take back into your hand',
+ ' sta scegliendo quale carta riprendere (Javelin Thrower)…':' is choosing which card to take back (Javelin Thrower)…',
+ '<div class="prompt"><span>Hopeless Boy esplode: scegli la carta avversaria adiacente da colpire (−5)</span></div>':'<div class="prompt"><span>Hopeless Boy explodes: choose the adjacent opponent\'s card to hit (−5)</span></div>',
+ '<button class="btn pri sm" data-act="confirm">Conferma</button>':'<button class="btn pri sm" data-act="confirm">Confirm</button>',
+ '<button class="btn sm" data-act="cancel">Annulla</button></div>':'<button class="btn sm" data-act="cancel">Cancel</button></div>',
+ '<div class="prompt"><span>Passa il mouse sul campo e clicca la casella dove giocare ':'<div class="prompt"><span>Hover over the board and click the square where to play ',
+ ' (su una carta avversaria scavi: arriva al tuo prossimo turno)':' (on an opponent\'s card you dig: it arrives on your next turn)',
+ ' (sostituisce una carta sul campo: torna in mano al proprietario)':' (replaces a card on the board: it returns to its owner\'s hand)',
+ '</span><button class="btn sm" data-act="cancel">Annulla</button></div>':'</span><button class="btn sm" data-act="cancel">Cancel</button></div>',
+ '<div class="prompt"><span>Tocca a te: scegli una carta dalla mano</span></div>':'<div class="prompt"><span>Your turn: choose a card from your hand</span></div>',
+ ' ha giocato Javelin Thrower: devi riprendere in mano una tua carta a scelta tra quelle sul campo (torna pulita).</p>':' played Javelin Thrower: you must take one of your cards on the board back into your hand (it returns clean).</p>',
+ 'Il tuo cimitero':'Your graveyard',
+ 'Cimitero ':'Graveyard: ',
+ 'del bot':'bot',
+ 'Annulla':'Cancel',
+ 'Chiudi':'Close',
+ '<span style="color:var(--mute)">Vuoto</span>':'<span style="color:var(--mute)">Empty</span>',
+ '<div class="modal"><div class="box"><h3>Mano ':'<div class="modal"><div class="box"><h3>Hand: ',
+ 'dell\'avversario':'opponent',
+ '<span style="color:var(--mute)">Nessuna carta in mano</span>':'<span style="color:var(--mute)">No cards in hand</span>',
+ '</div><div class="row"><button class="btn pri" data-act="peekclose">Chiudi</button></div></div></div>':'</div><div class="row"><button class="btn pri" data-act="peekclose">Close</button></div></div></div>',
+ 'Pareggio':'Draw',
+ 'Hai vinto!':'You won!',
+ 'Hai perso':'You lost',
+ '<p style="color:var(--mute);margin:0">Punteggio finale: gli effetti temporanei ancora attivi non contano.</p>':'<p style="color:var(--mute);margin:0">Final score: temporary effects still active do not count.</p>',
+ '<p style="margin:0">Aspetto che l\'avversario accetti di rigiocare…</p>':'<p style="margin:0">Waiting for the opponent to accept a rematch…</p>',
+ '<p style="margin:0">L\'avversario vuole rigiocare!</p>':'<p style="margin:0">The opponent wants a rematch!</p>',
+ '<button class="btn pri" data-act="rematch">Rigioca</button>':'<button class="btn pri" data-act="rematch">Play again</button>',
+ '<button class="btn" data-act="menu">Torna al menu</button></div></div></div>':'<button class="btn" data-act="menu">Back to menu</button></div></div></div>',
+ 'Partita finita':'Game over',
+ 'Tocca a te':'Your turn',
+ 'Turno del bot':'Bot\'s turn',
+ 'Turno avversario':'Opponent\'s turn',
+ ' · turno ':' · turn ',
+ '<button class="btn sm" data-act="rules">Regole</button><button class="btn sm" data-act="exit">Esci</button></div>':'<button class="btn sm" data-act="rules">Rules</button><button class="btn sm" data-act="exit">Leave</button></div>',
+ '<div class="bar bad">L\'avversario non risponde da più di un minuto. <button class="btn warn sm" data-act="abort">Annulla partita</button></div>':'<div class="bar bad">The opponent hasn\'t responded for over a minute. <button class="btn warn sm" data-act="abort">Cancel game</button></div>',
+ '<div class="ll">Nessuna mossa ancora.</div>':'<div class="ll">No moves yet.</div>',
+ ' carte in mano':' cards in hand',
+ ' · non pesca (Phantom Coral)':' · can\'t draw (Phantom Coral)',
+ '">Cimitero ':'">Graveyard: ',
+ '">Il tuo cimitero<b>':'">Your graveyard<b>',
+ '</div><div class="deck" title="Il tuo mazzo: non puoi vedere le carte dentro"><b>':'</div><div class="deck" title="Your deck: you can\'t see the cards inside"><b>',
+ '</b>mazzo':'</b>deck',
+ '<span style="font-size:9px;text-align:center">non peschi</span>':'<span style="font-size:9px;text-align:center">no draw</span>',
+ '</aside><div class="log" id="log"><h3>Log delle mosse</h3>':'</aside><div class="log" id="log"><h3>Move log</h3>',
+ '<span class="score">Tu <b class="a">':'<span class="score">You <b class="a">',
+ '<div class="score">Tu <b class="a">':'<div class="score">You <b class="a">',
+ '<p>Caricamento…</p>':'<p>Loading…</p>',
+ '<div class="modal"><div class="box"><h3>Regole</h3>':'<div class="modal"><div class="box"><h3>Rules</h3>',
+ '<p style="margin:0"><b>Obiettivo.</b> Alla fine della partita vince chi ha più punti sommando le proprie carte sul campo 3x3.</p>':'<p style="margin:0"><b>Goal.</b> At the end of the game, whoever has the most points, adding up their cards on the 3x3 board, wins.</p>',
+ '<p style="margin:0"><b>Mazzo.</b> Ognuno ha 9 carte tutte diverse: 1 Legendary, 3 Rare, 5 Common. Si parte con 3 carte in mano e a inizio turno si pesca una carta.</p>':'<p style="margin:0"><b>Deck.</b> Each player has 9 cards, all different: 1 Legendary, 3 Rare, 5 Common. You start with 3 cards in hand and draw a card at the start of each turn.</p>',
+ '<p style="margin:0"><b>Turno.</b> Giochi una carta dalla mano su una casella libera; se ha un effetto lo applichi subito. Un turno in cui non puoi giocare è saltato.</p>':'<p style="margin:0"><b>Turn.</b> Play a card from your hand on a free square; if it has an effect, apply it right away. A turn in which you cannot play is skipped.</p>',
+ '<p style="margin:0"><b>Punti.</b> Ogni carta vale i suoi punti base più bonus e malus. Bonus e malus legati a una carta (Lumber Mill, Queen Bee, Carnivorous Plant, King Tower, Tobacco Plant) durano finché quella carta è sul campo. Una carta che scende sotto 0 va al cimitero. Le carte congelate valgono 0.</p>':'<p style="margin:0"><b>Points.</b> Each card is worth its base points plus bonuses and penalties. Bonuses and penalties tied to a card (Lumber Mill, Queen Bee, Carnivorous Plant, King Tower, Tobacco Plant) last while that card is on the board. A card that drops below 0 goes to the graveyard. Frozen cards are worth 0.</p>',
+ '<p style="margin:0"><b>Trappole e stati.</b> Bombe, spine e ragnatele sono trappole e colpiscono solo le carte avversarie, mai le tue. Congelamento e blocco sono stati della casella e valgono per qualunque carta, anche tua.</p>':'<p style="margin:0"><b>Traps and statuses.</b> Bombs, spikes and webs are traps and only hit the opponent\'s cards, never yours. Freeze and block are square statuses and apply to any card, yours too.</p>',
+ '<p style="margin:0"><b>Martin the Digger.</b> Su una carta avversaria scava per due turni; se la casella viene bloccata, fai un\'altra mossa e Martin torna in mano.</p>':'<p style="margin:0"><b>Martin the Digger.</b> On an opponent\'s card he digs for two turns; if the square gets blocked, make another move and Martin returns to your hand.</p>',
+ '<p style="margin:0"><b>Fine partita.</b> Quando il campo è pieno o un giocatore ha finito le carte. I colori: bordo verde = tue carte, rosso = avversarie.</p>':'<p style="margin:0"><b>End of game.</b> When the board is full or a player has run out of cards. Colours: green border = your cards, red = the opponent\'s.</p>',
+ '<p style="margin:0">Il testo di ogni carta è nella sezione Cards o passando il mouse sulla carta.</p>':'<p style="margin:0">Each card\'s text is in the Cards section or shown when you hover over the card.</p>',
+ '<h3 style="margin:10px 0 0">Glossario</h3><dl style="margin:0;display:grid;gap:6px">':'<h3 style="margin:10px 0 0">Glossary</h3><dl style="margin:0;display:grid;gap:6px">',
+ 'Campo':'Board',
+ 'La griglia 3x3 dove si giocano le carte. La riga 1 è quella in basso.':'The 3x3 grid where cards are played. Row 1 is the bottom one.',
+ 'Mano / Mazzo':'Hand / Deck',
+ 'La mano sono le carte che puoi giocare; il mazzo è la pila da cui peschi.':'Your hand is the cards you can play; the deck is the pile you draw from.',
+ 'Cimitero':'Graveyard',
+ 'Le carte distrutte, scartate o sostituite. Ogni giocatore ha il suo.':'Destroyed, discarded or replaced cards. Each player has their own.',
+ 'Turno':'Turn',
+ 'La mossa di un solo giocatore. Un turno completo sono due turni: uno tuo e uno dell\'avversario.':'One player\'s move. A full turn is two turns: one yours and one the opponent\'s.',
+ 'Punti base':'Base points',
+ 'I punti scritti sulla carta (livello).':'The points written on the card (level).',
+ 'Bonus / Malus':'Bonus / Penalty',
+ 'Punti aggiunti o tolti a una carta dagli effetti. Il Napoleon Horse li raddoppia.':'Points added to or removed from a card by effects. The Napoleon Horse doubles them.',
+ 'Effetto sempre attivo finché la carta è sul campo, anche sulle carte giocate dopo (King Tower, Tobacco Plant).':'An effect always active while the card is on the board, also on cards played later (King Tower, Tobacco Plant).',
+ 'Effetto legato':'Linked effect',
+ 'Bonus o malus che dura solo finché la carta che lo ha dato resta sul campo (Lumber Mill, Queen Bee, Carnivorous Plant).':'A bonus or penalty that lasts only while the card that gave it stays on the board (Lumber Mill, Queen Bee, Carnivorous Plant).',
+ 'Distrutta':'Destroyed',
+ 'Una carta che scende sotto 0 punti va nel cimitero. A 0 punti resta in campo.':'A card that drops below 0 points goes to the graveyard. At 0 points it stays on the board.',
+ 'Trappola':'Trap',
+ 'Bomba (−4), spine (−2) o ragnatela (−1) messa su una casella vuota: scatta solo su una carta avversaria che vi viene giocata sopra e poi sparisce. Si può disinnescare.':'A bomb (−4), spikes (−2) or web (−1) placed on an empty square: it triggers only on an opponent\'s card played on it and then disappears. It can be disarmed.',
+ 'Congelato':'Frozen',
+ 'Stato di una casella: la carta lì ha 0 punti e nessun effetto, anche se è tua. Dura due turni completi. Il Punk Raider è immune e ottiene +2.':'A square status: the card there has 0 points and no effect, even if it is yours. Lasts two full turns. The Punk Raider is immune and gets +2.',
+ 'Bloccato':'Blocked',
+ 'Casella in cui non si può giocare per un turno (Mecha Flower, Don Fanuci). Le Bears Horde bloccano la propria casella per sempre.':'A square where you cannot play for one turn (Mecha Flower, Don Fanuci). The Bears Horde lock their own square forever.',
+ 'Scavare':'Digging',
+ 'Giocare Martin the Digger su una carta avversaria: arriva dopo un turno, la carta avversaria va nel suo cimitero.':'Playing Martin the Digger on an opponent\'s card: he arrives after one turn, and the opponent\'s card goes to their graveyard.',
+ 'Sostituire':'Replacing',
+ 'Giocare Coffee Cup al posto di una carta sul campo, tua o avversaria: la carta sostituita torna nella mano del suo proprietario.':'Playing Coffee Cup in place of a card on the board, yours or the opponent\'s: the replaced card returns to its owner\'s hand.',
+ 'Disinnescare':'Disarming',
+ 'Rimuovere una trappola avversaria dal campo (Smart Mouse, Wooden Beaver).':'Removing an opponent\'s trap from the board (Smart Mouse, Wooden Beaver).',
+ 'Immune':'Immune',
+ 'Non subisce un certo effetto (Mutilated Octopus: trappole; Punk Raider: congelamento).':'Not affected by a certain effect (Mutilated Octopus: traps; Punk Raider: freeze).',
+ 'Rarità':'Rarity',
+ 'Legendary, Rare e Common. Un mazzo ha 1 Legendary, 3 Rare e 5 Common, tutte diverse.':'Legendary, Rare and Common. A deck has 1 Legendary, 3 Rare and 5 Common, all different.',
+ 'Random: mazzi casuali. Classic: giochi con il tuo Deck costruito.':'Random: random decks. Classic: you play with the Deck you built.',
+ '<div class="row"><button class="btn pri" data-act="rulesclose">Chiudi</button></div></div></div>':'<div class="row"><button class="btn pri" data-act="rulesclose">Close</button></div></div></div>',
+ 'Il bot':'The bot',
+ 'il bot':'the bot',
+ 'Turno ':'Turn ',
+ 'Nessuna mossa possibile: passa':'No possible move: passes',
+ ': scarta ':': discards ',
+ ' va nel cimitero':' goes to the graveyard',
+ ' è scavata e va nel cimitero':' is dug up and goes to the graveyard',
+ ' è sostituita (Coffee Cup) e torna in mano':' is replaced (Coffee Cup) and returns to hand',
+ ' è distrutta':' is destroyed',
+ 'Trappola disinnescata in ':'Trap disarmed at ',
+ 'Martin the Digger scava in ':'Martin the Digger digs at ',
+ 'Catapurge colpisce ':'Catapurge hits ',
+ 'Veleno in ':'Poison at ',
+ 'blocca gli angoli per un turno':'blocks the corners for one turn',
+ 'mette una bomba in ':'places a bomb at ',
+ 'mette una bomba':'places a bomb',
+ 'semina ragnatele in ':'spreads webs at ',
+ 'semina ragnatele':'spreads webs',
+ 'pianta spine in ':'plants spikes at ',
+ 'pianta spine':'plants spikes',
+ 'avvelena ':'poisons ',
+ 'avvelena':'poisons',
+ 'spara a ':'shoots ',
+ 'spara':'shoots',
+ 'punta ':'targets ',
+ 'punta una carta':'targets a card',
+ 'si attacca a ':'attaches to ',
+ 'si attacca a una carta':'attaches to a card',
+ 'lancia la trappola su ':'throws the trap at ',
+ 'nessuna trappola da lanciare':'no trap to throw',
+ 'congela ':'freezes ',
+ 'congela':'freezes',
+ 'fa pescare una carta':'draws a card',
+ 'blocca ':'blocks ',
+ ' per un turno':' for one turn',
+ 'blocca una posizione':'blocks a square',
+ 'dà +2 alle carte in ':'gives +2 to cards at ',
+ 'nessun bersaglio':'no target',
+ 'congela tutte le posizioni adiacenti':'freezes all adjacent squares',
+ 'semina il veleno in ':'sows poison at ',
+ 'semina il veleno':'sows poison',
+ 'aura: +2 alle carte alleate adiacenti':'aura: +2 to adjacent allied cards',
+ 'aura: −1 alle carte avversarie adiacenti':'aura: −1 to adjacent opponent\'s cards',
+ 'si attiva':'activates',
+ ': non pesca (Phantom Coral)':': can\'t draw (Phantom Coral)',
+ 'Fine partita':'Game over',
+ ' gioca ':' plays ',
+ 'Catapurge lancia una pallina su ':'Catapurge throws a ball at ',
+ ' inizia a scavare in ':' starts digging at ',
+ ' con Martin the Digger':' with Martin the Digger',
+ ' scarta ':' discards ',
+ 'Guardi la mano dell\'avversario':'You look at the opponent\'s hand',
+ ' guarda la tua mano':' looks at your hand',
+ ' sta per tornare in mano':' is about to return to hand',
+ ' sta per essere distrutta':' is about to be destroyed',
+ ' pesca una carta':' draws a card',
+ ' non puoi pescare':' can\'t draw',
+ ' non può pescare':' can\'t draw',
+ ' non può giocare: passa il turno':' can\'t play: passes the turn',
+ 'Connessione lenta… attendo il server':'Slow connection… waiting for the server',
+ 'Errore di connessione (':'Connection error (',
+ 'Partita non più disponibile.':'Game no longer available.',
+ 'Questa partita non è più tua.':'This game is no longer yours.',
+ 'L\'avversario ha lasciato la partita. Partita annullata.':'The opponent left the game. Game cancelled.',
+ 'Partita annullata.':'Game cancelled.',
+ 'Lancio di moneta: inizia ':'Coin toss: first to play is ',
+ 'l\'avversario':'the opponent',
+ 'Richiesta non inviata: riprova.':'Request not sent: try again.',
+ 'Impossibile avviare la partita':'Unable to start the game',
+ 'Il database non è disponibile in questa vista.':'The database is not available in this view.',
+ 'Non riesco a creare la partita (':'Can\'t create the game (',
+ 'errore':'error',
+ '). Serve il permesso di Contributor.':'). Contributor permission is needed.',
+ 'Il codice ha 5 caratteri.':'The code has 5 characters.',
+ 'Codice non trovato.':'Code not found.',
+ 'Questa partita è stata annullata.':'This game was cancelled.',
+ 'Stanza già piena.':'Room already full.',
+ 'Questa partita è Classic: completa prima il tuo Deck (9 carte).':'This game is Classic: first complete your Deck (9 cards).',
+ 'Non riesco a entrare (':'Can\'t join (',
+ 'Mossa non inviata: controlla la connessione e ricarica la pagina.':'Move not sent: check your connection and reload the page.',
+ 'Per giocare in Classic completa prima il tuo Deck (9 carte).':'To play Classic, first complete your Deck (9 cards).',
+ 'Facile · ':'Easy · ',
+ 'Difficile · ':'Hard · ',
+ 'Il bot sta pensando…':'The bot is thinking…',
+ 'nessuna mossa':'no move',
+ 'Questa carta è già nel tuo deck':'This card is already in your deck',
+ 'Codice copiato: ':'Code copied: ',
+ 'Codice: ':'Code: ',
+ 'Prima scegli la carta da riprendere (Javelin Thrower)':'First choose the card to take back (Javelin Thrower)',
+ 'Prima scegli il bersaglio di Hopeless Boy':'First choose Hopeless Boy\'s target',
+ 'Nessuna posizione valida per questa carta':'No valid square for this card',
+ 'Database non disponibile: apri la pagina dal link dell\'artefatto, da loggato.':'Database not available: open the page from the artifact link while logged in.',
+ '). Controlla la connessione e riprova.':'). Check your connection and try again.',
+ 'Connessione…':'Connecting…',
+ 'Codice non trovato (o l\'host ha chiuso la pagina).':'Code not found (or the host closed the page).',
+ 'Connessione non riuscita (':'Connection failed (',
+ '). Riprova.':'). Try again.'
+};
+function T(s){return LANG==='en'&&Object.prototype.hasOwnProperty.call(EN,s)?EN[s]:s;}
+
 
 /* Versione mostrata nel menu: 0.2 -> 0.3 -> ... -> 0.100 (si alza di 1 dopo ogni modifica al codice). Ultima: 0.47 = Giocatore singolo con Facile/Difficile e 2 mazzi bot nuovi; 0.46 = 10 nuove carte (Set 3) e trappola Spine −2; prima, 0.45 = tabella posizioni aggiornata con 3500 partite; i bot imparano dagli ultimi tornei. */
 const VERSION='0.47';
 /* ================= CARTE (dati) ================= */
 const CARDS={
- panda:{n:'Hungry Panda',pt:4,fx:'Può essere posizionata solo adiacente a una tua carta.'},
- flower:{n:'Mecha Flower',pt:2,fx:'Blocca gli angoli per un turno: nessuno può piazzarvi carte.'},
- martin:{n:'Martin the Digger',pt:3,fx:'Scava: può essere posizionato al posto di una carta avversaria. Scavare richiede due turni: la carta resta in attesa e arriva sul campo all\'inizio del tuo turno successivo (quel turno non giochi altre carte); la carta avversaria va nel suo cimitero solo allora. Se la casella è bloccata, Martin è bloccato: fai un\'altra mossa e poi torna in mano. Su una casella vuota si gioca normalmente.'},
- plant:{n:'Carnivorous Plant',pt:0,fx:'Quando posizionata, mangia 2 punti a una carta avversaria adiacente a scelta: la carta perde 2 punti finché la Plant è in campo e la Plant li guadagna (anche se la carta viene distrutta).'},
- tower:{n:'King Tower',pt:0,fx:'Le tue carte adiacenti ottengono +2 punti.'},
- napoleon:{n:'Napoleon Horse',pt:3,fx:'Raddoppia i bonus e i malus che ottiene.'},
- smoker:{n:'Smoker',pt:3,fx:'Quando entra, mette una bomba in uno spazio vuoto adiacente a scelta. Una carta avversaria giocata sulla bomba la fa innescare e subisce −4 (le trappole non scattano sulle tue carte).'},
- snowman:{n:'Snowman',pt:3,fx:'Congela due spazi adiacenti a scelta per due turni completi (due tuoi e due dell\'avversario). Il congelamento è uno stato, non una trappola: le carte lì (anche le tue) hanno 0 punti e nessun effetto.'},
- queen:{n:'Queen Bee',pt:3,fx:'Una carta avversaria sul campo, scelta a caso, ha −2 punti finché la Queen Bee è in campo.'},
- spider:{n:'Magnetic Spider',pt:2,fx:'Quando entra, posiziona ragnatele in tutti gli spazi vuoti adiacenti. Ogni carta avversaria giocata su una ragnatela subisce −1 (le ragnatele restano finché non scattano).'},
- golden:{n:'Golden Rule',pt:2,fx:'Pesca una carta.'},
- doll:{n:'Prehistoric Doll',pt:2,fx:'Riprendi in mano una carta dal tuo cimitero.'},
- hopeless:{n:'Hopeless Boy',pt:1,fx:'Resta in campo per un turno. All\'inizio del tuo turno successivo esplode: infligge 5 danni a una carta avversaria adiacente a scelta e va nel cimitero (una sola volta).'},
- bears:{n:'Bears Horde',pt:4,fx:'Blocca per sempre la posizione in cui viene giocata: non si può scavare né sostituire.'},
- fanuzzi:{n:'Don Fanuci',pt:3,fx:'Blocca per un turno una posizione adiacente a scelta.'},
- octopus:{n:'Mutilated Octopus',pt:3,fx:'Immune agli effetti delle trappole (bombe, ragnatele).'},
- pope:{n:'Cyber Pope',pt:3,fx:'Subisce i malus di punti al posto delle tue carte adiacenti (bombe, ragnatele, veleno, effetti di carte). Non vale per le aure e i legami.'},
- punk:{n:'Punk Raider',pt:3,fx:'Immune al congelamento: se la sua casella è congelata, invece di perdere i punti ottiene +2.'},
- whale:{n:'Dancer Whale',pt:5,fx:'Non può essere posizionata negli angoli. Dopo essere stata congelata, quando finisce l\'effetto del congelamento, subisce un −2 permanente.'},
- cata:{n:'Catapurge',pt:1,fx:'Alla fine di ogni turno (di chiunque), un secondo dopo la mossa, lancia una pallina contro una tua avversaria a caso: −1 punto.'},
- turtle:{n:'Young Turtle',pt:1,fx:'Quando entra, sceglie a caso una carta dalla mano dell\'avversario e gliela fa scartare (va nel suo cimitero).'},
- coral:{n:'Phantom Coral',pt:1,fx:'L\'avversario non può pescare per due turni.'},
- beaver:{n:'Wooden Beaver',pt:3,fx:'Disinnesca una trappola avversaria adiacente a caso.'},
- mouse:{n:'Smart Mouse',pt:2,fx:'Disinnesca una trappola avversaria a scelta sul campo.'},
- javelin:{n:'Javelin Thrower',pt:2,fx:'Scegli tu una carta avversaria sul campo: torna nella mano del suo proprietario (pulita).'},
- tobacco:{n:'Tobacco Plant',pt:1,fx:'Finché è in campo, le carte avversarie adiacenti hanno −1 punto (anche quelle giocate dopo di lei).'},
- lumber:{n:'Lumber Mill',pt:0,fx:'Scegli due tue carte sul campo (non lei stessa): ottengono +2 punti finché la Lumber Mill è in campo.'},
- gargoyle:{n:'Stone Gargoyle',pt:2,fx:'Ottiene +2 punti finché si trova nella riga 1.'},
- coffee:{n:'Coffee Cup',pt:1,fx:'Sostituisce una carta sul campo, tua o avversaria (la carta sostituita torna nella mano del suo proprietario): non può essere giocata in spazi vuoti.'},
- puppy:{n:'Demonic Puppy',pt:1,fx:'Dopo due turni dell\'avversario, all\'inizio del tuo turno si evolve in Demonic Dog (5 punti). Se viene distrutta prima non si evolve; se muore il Dog, va nel cimitero come Demonic Puppy.'},
- dog:{n:'Demonic Dog',pt:5,fx:'Evoluzione di Demonic Puppy.',hide:true},
+ panda:{n:'Hungry Panda',pt:4,fx:T('Può essere posizionata solo adiacente a una tua carta.')},
+ flower:{n:'Mecha Flower',pt:2,fx:T('Blocca gli angoli per un turno: nessuno può piazzarvi carte.')},
+ martin:{n:'Martin the Digger',pt:3,fx:T('Scava: può essere posizionato al posto di una carta avversaria. Scavare richiede due turni: la carta resta in attesa e arriva sul campo all\'inizio del tuo turno successivo (quel turno non giochi altre carte); la carta avversaria va nel suo cimitero solo allora. Se la casella è bloccata, Martin è bloccato: fai un\'altra mossa e poi torna in mano. Su una casella vuota si gioca normalmente.')},
+ plant:{n:'Carnivorous Plant',pt:0,fx:T('Quando posizionata, mangia 2 punti a una carta avversaria adiacente a scelta: la carta perde 2 punti finché la Plant è in campo e la Plant li guadagna (anche se la carta viene distrutta).')},
+ tower:{n:'King Tower',pt:0,fx:T('Le tue carte adiacenti ottengono +2 punti.')},
+ napoleon:{n:'Napoleon Horse',pt:3,fx:T('Raddoppia i bonus e i malus che ottiene.')},
+ smoker:{n:'Smoker',pt:3,fx:T('Quando entra, mette una bomba in uno spazio vuoto adiacente a scelta. Una carta avversaria giocata sulla bomba la fa innescare e subisce −4 (le trappole non scattano sulle tue carte).')},
+ snowman:{n:'Snowman',pt:3,fx:T('Congela due spazi adiacenti a scelta per due turni completi (due tuoi e due dell\'avversario). Il congelamento è uno stato, non una trappola: le carte lì (anche le tue) hanno 0 punti e nessun effetto.')},
+ queen:{n:'Queen Bee',pt:3,fx:T('Una carta avversaria sul campo, scelta a caso, ha −2 punti finché la Queen Bee è in campo.')},
+ spider:{n:'Magnetic Spider',pt:2,fx:T('Quando entra, posiziona ragnatele in tutti gli spazi vuoti adiacenti. Ogni carta avversaria giocata su una ragnatela subisce −1 (le ragnatele restano finché non scattano).')},
+ golden:{n:'Golden Rule',pt:2,fx:T('Pesca una carta.')},
+ doll:{n:'Prehistoric Doll',pt:2,fx:T('Riprendi in mano una carta dal tuo cimitero.')},
+ hopeless:{n:'Hopeless Boy',pt:1,fx:T('Resta in campo per un turno. All\'inizio del tuo turno successivo esplode: infligge 5 danni a una carta avversaria adiacente a scelta e va nel cimitero (una sola volta).')},
+ bears:{n:'Bears Horde',pt:4,fx:T('Blocca per sempre la posizione in cui viene giocata: non si può scavare né sostituire.')},
+ fanuzzi:{n:'Don Fanuci',pt:3,fx:T('Blocca per un turno una posizione adiacente a scelta.')},
+ octopus:{n:'Mutilated Octopus',pt:3,fx:T('Immune agli effetti delle trappole (bombe, ragnatele).')},
+ pope:{n:'Cyber Pope',pt:3,fx:T('Subisce i malus di punti al posto delle tue carte adiacenti (bombe, ragnatele, veleno, effetti di carte). Non vale per le aure e i legami.')},
+ punk:{n:'Punk Raider',pt:3,fx:T('Immune al congelamento: se la sua casella è congelata, invece di perdere i punti ottiene +2.')},
+ whale:{n:'Dancer Whale',pt:5,fx:T('Non può essere posizionata negli angoli. Dopo essere stata congelata, quando finisce l\'effetto del congelamento, subisce un −2 permanente.')},
+ cata:{n:'Catapurge',pt:1,fx:T('Alla fine di ogni turno (di chiunque), un secondo dopo la mossa, lancia una pallina contro una tua avversaria a caso: −1 punto.')},
+ turtle:{n:'Young Turtle',pt:1,fx:T('Quando entra, sceglie a caso una carta dalla mano dell\'avversario e gliela fa scartare (va nel suo cimitero).')},
+ coral:{n:'Phantom Coral',pt:1,fx:T('L\'avversario non può pescare per due turni.')},
+ beaver:{n:'Wooden Beaver',pt:3,fx:T('Disinnesca una trappola avversaria adiacente a caso.')},
+ mouse:{n:'Smart Mouse',pt:2,fx:T('Disinnesca una trappola avversaria a scelta sul campo.')},
+ javelin:{n:'Javelin Thrower',pt:2,fx:T('Scegli tu una carta avversaria sul campo: torna nella mano del suo proprietario (pulita).')},
+ tobacco:{n:'Tobacco Plant',pt:1,fx:T('Finché è in campo, le carte avversarie adiacenti hanno −1 punto (anche quelle giocate dopo di lei).')},
+ lumber:{n:'Lumber Mill',pt:0,fx:T('Scegli due tue carte sul campo (non lei stessa): ottengono +2 punti finché la Lumber Mill è in campo.')},
+ gargoyle:{n:'Stone Gargoyle',pt:2,fx:T('Ottiene +2 punti finché si trova nella riga 1.')},
+ coffee:{n:'Coffee Cup',pt:1,fx:T('Sostituisce una carta sul campo, tua o avversaria (la carta sostituita torna nella mano del suo proprietario): non può essere giocata in spazi vuoti.')},
+ puppy:{n:'Demonic Puppy',pt:1,fx:T('Dopo due turni dell\'avversario, all\'inizio del tuo turno si evolve in Demonic Dog (5 punti). Se viene distrutta prima non si evolve; se muore il Dog, va nel cimitero come Demonic Puppy.')},
+ dog:{n:'Demonic Dog',pt:5,fx:T('Evoluzione di Demonic Puppy.'),hide:true},
  /* ---- Set 3 (10 nuove carte, v. 0.46) ---- */
- taeg:{n:'Machine Gun Taeg',pt:2,fx:'Se giocata su una tua trappola, puoi lanciare quella trappola su una carta avversaria a scelta e farla scattare.'},
- cactus:{n:'Lively Cactus',pt:2,fx:'Quando entra, posiziona due spine in due spazi vuoti a scelta. Una carta avversaria giocata su una spina subisce −2.'},
- frog:{n:'Pixel Frog',pt:1,fx:'Quando entra, semina il veleno su una posizione a scelta (anche occupata): −1 alla fine di ogni turno (di chiunque) alle carte su quella posizione, per 2 turni completi. Il malus resta anche dopo la fine del veleno.'},
- orchid:{n:'Strange Orchid',pt:2,fx:'Dopo due turni interi dalla sua entrata in campo, lei e le tue carte adiacenti ottengono +1.'},
- bull:{n:'Crazy Bull',pt:3,fx:'Quando entra, scegli una carta avversaria adiacente: dopo un turno dell\'avversario, all\'inizio del tuo turno infligge −3 a quella carta e, se la distrugge, prende il suo posto.'},
- sniper:{n:'M.I.P. The Sniper',pt:3,fx:'Quando entra, infligge −1 a una carta avversaria a scelta.'},
- parasite:{n:'Annoying Parasite',pt:1,fx:'Quando entra, scegli una carta avversaria adiacente: dopo ogni turno (di chiunque) le ruba 1 punto, finché una delle due carte non viene distrutta.'},
- computer:{n:'Rebellious Computer',pt:0,fx:'Finché è in campo, tutte le tue altre carte ottengono +1.'},
- caterpillar:{n:'Sticky Caterpilar',pt:2,fx:'La prima carta giocata dall\'avversario in una posizione adiacente allo Sticky Caterpilar non può attivare il suo effetto.'},
- narciso:{n:'Narciso 2000',pt:2,fx:'Ottiene +3 punti se posizionato al centro del campo (B2).'},
+ taeg:{n:'Machine Gun Taeg',pt:2,fx:T('Se giocata su una tua trappola, puoi lanciare quella trappola su una carta avversaria a scelta e farla scattare.')},
+ cactus:{n:'Lively Cactus',pt:2,fx:T('Quando entra, posiziona due spine in due spazi vuoti a scelta. Una carta avversaria giocata su una spina subisce −2.')},
+ frog:{n:'Pixel Frog',pt:1,fx:T('Quando entra, semina il veleno su una posizione a scelta (anche occupata): −1 alla fine di ogni turno (di chiunque) alle carte su quella posizione, per 2 turni completi. Il malus resta anche dopo la fine del veleno.')},
+ orchid:{n:'Strange Orchid',pt:2,fx:T('Dopo due turni interi dalla sua entrata in campo, lei e le tue carte adiacenti ottengono +1.')},
+ bull:{n:'Crazy Bull',pt:3,fx:T('Quando entra, scegli una carta avversaria adiacente: dopo un turno dell\'avversario, all\'inizio del tuo turno infligge −3 a quella carta e, se la distrugge, prende il suo posto.')},
+ sniper:{n:'M.I.P. The Sniper',pt:3,fx:T('Quando entra, infligge −1 a una carta avversaria a scelta.')},
+ parasite:{n:'Annoying Parasite',pt:1,fx:T('Quando entra, scegli una carta avversaria adiacente: dopo ogni turno (di chiunque) le ruba 1 punto, finché una delle due carte non viene distrutta.')},
+ computer:{n:'Rebellious Computer',pt:0,fx:T('Finché è in campo, tutte le tue altre carte ottengono +1.')},
+ caterpillar:{n:'Sticky Caterpilar',pt:2,fx:T('La prima carta giocata dall\'avversario in una posizione adiacente allo Sticky Caterpilar non può attivare il suo effetto.')},
+ narciso:{n:'Narciso 2000',pt:2,fx:T('Ottiene +3 punti se posizionato al centro del campo (B2).')},
  /* ---- Set 2 (tutte Common; non ancora nel Deck né nei mazzi: s2:true) ---- */
- penguin:{s2:1,n:'Sweaty Penguin',pt:3,fx:'Alla fine di ogni tuo turno congela per un turno intero (il tuo e quello dell\'avversario) una posizione adiacente a caso (quelle già congelate sono escluse).'},
- parrot:{s2:1,n:'Yellow Parrot',pt:1,fx:'Quando viene giocata, scegli una carta avversaria adiacente: copia il suo livello originale (punti base) e lo somma al proprio. Una volta sola.'},
- metro:{s2:1,n:'Metro Train',pt:3,fx:'Non subisce malus di punti dagli effetti delle carte. Non è immune alle trappole né agli effetti di stato (congelamento, veleno).'},
- atomic:{s2:1,n:'Atomic Bomb',pt:0,fx:'Resta in campo per un turno. All\'inizio del tuo turno successivo esplode: −3 punti a tutte le carte adiacenti, comprese le tue, e va nel cimitero.'},
- icecream:{s2:1,n:'Ice Cream',pt:2,fx:'Congela tutte le posizioni adiacenti per due turni completi (due tuoi e due dell\'avversario). Il congelamento è uno stato: le carte lì (anche le tue) hanno 0 punti e nessun effetto.'},
- nerd:{s2:1,n:'Nerd Developer',pt:2,fx:'Sposta una carta a scelta (tua o avversaria) in un\'altra posizione vuota a scelta. Se c\'è una trappola, scatta; può finire su posizioni con stati attivi, non su posizioni bloccate.'},
- wrestler:{s2:1,n:'Baby Wrestler',pt:3,fx:'Quando entra in campo infligge −1 a tutte le carte avversarie adiacenti.'},
- wall:{s2:1,n:'Bricks Wall',pt:3,fx:'Quando viene giocata, scegli una carta adiacente: finché il Wall è in campo e la carta resta lì, è protetta da malus ed effetti di stato (congelamento, veleno).'},
- muddy:{s2:1,n:'Muddy Waters',pt:3,fx:'Semina il veleno su due posizioni adiacenti a scelta (anche occupate): −1 alla fine di ogni turno (di chiunque) alle carte su quelle posizioni, per 3 turni completi. Il malus resta anche dopo la fine del veleno.'},
- flamingo:{s2:1,n:'Flamingo',pt:3,fx:'Immune agli effetti di stato (congelamento, veleno).'}
+ penguin:{s2:1,n:'Sweaty Penguin',pt:3,fx:T('Alla fine di ogni tuo turno congela per un turno intero (il tuo e quello dell\'avversario) una posizione adiacente a caso (quelle già congelate sono escluse).')},
+ parrot:{s2:1,n:'Yellow Parrot',pt:1,fx:T('Quando viene giocata, scegli una carta avversaria adiacente: copia il suo livello originale (punti base) e lo somma al proprio. Una volta sola.')},
+ metro:{s2:1,n:'Metro Train',pt:3,fx:T('Non subisce malus di punti dagli effetti delle carte. Non è immune alle trappole né agli effetti di stato (congelamento, veleno).')},
+ atomic:{s2:1,n:'Atomic Bomb',pt:0,fx:T('Resta in campo per un turno. All\'inizio del tuo turno successivo esplode: −3 punti a tutte le carte adiacenti, comprese le tue, e va nel cimitero.')},
+ icecream:{s2:1,n:'Ice Cream',pt:2,fx:T('Congela tutte le posizioni adiacenti per due turni completi (due tuoi e due dell\'avversario). Il congelamento è uno stato: le carte lì (anche le tue) hanno 0 punti e nessun effetto.')},
+ nerd:{s2:1,n:'Nerd Developer',pt:2,fx:T('Sposta una carta a scelta (tua o avversaria) in un\'altra posizione vuota a scelta. Se c\'è una trappola, scatta; può finire su posizioni con stati attivi, non su posizioni bloccate.')},
+ wrestler:{s2:1,n:'Baby Wrestler',pt:3,fx:T('Quando entra in campo infligge −1 a tutte le carte avversarie adiacenti.')},
+ wall:{s2:1,n:'Bricks Wall',pt:3,fx:T('Quando viene giocata, scegli una carta adiacente: finché il Wall è in campo e la carta resta lì, è protetta da malus ed effetti di stato (congelamento, veleno).')},
+ muddy:{s2:1,n:'Muddy Waters',pt:3,fx:T('Semina il veleno su due posizioni adiacenti a scelta (anche occupate): −1 alla fine di ogni turno (di chiunque) alle carte su quelle posizioni, per 3 turni completi. Il malus resta anche dopo la fine del veleno.')},
+ flamingo:{s2:1,n:'Flamingo',pt:3,fx:T('Immune agli effetti di stato (congelamento, veleno).')}
 };
 /* Rarità (da simulazioni bot vs bot): 3 Legendary, 6 Rare, 21 Common (tutte le altre). Il Demonic Dog è Common come il Puppy. */
 const RARITY={legendary:['cata','queen','plant','muddy','bull'],rare:['gargoyle','smoker','whale','lumber','bears','martin','parrot','wrestler','computer','parasite']};
@@ -334,7 +679,7 @@ function hit(g,pos,n,kind){
   c.mod-=n;return true;
 }
 /* Dancer Whale: quando il congelamento sulla sua casella finisce, −2 permanente. */
-function whaleThaw(g,ev,pos){const c=g.board[pos];if(!c||c.id!=='whale'||isProtected(g,pos))return;c.mod-=2;ev.push({t:'msg',pos,text:'Dancer Whale: −2 (fine congelamento)'});}
+function whaleThaw(g,ev,pos){const c=g.board[pos];if(!c||c.id!=='whale'||isProtected(g,pos))return;c.mod-=2;ev.push({t:'msg',pos,text:T('Dancer Whale: −2 (fine congelamento)')});}
 function cardPts(g,pos){
   const c=g.board[pos];if(!c)return 0;
   const fz=frozen(g,pos);   /* ghiacciata: i punti base valgono 0, ma bonus e malus hanno comunque effetto */
@@ -374,7 +719,7 @@ function triggerTrap(g,ev,p,pos,card){
 }
 /* Effetto di una trappola (bomba −4, spine −2, ragnatela −1) sulla carta in pos. Usata anche da Machine Gun Taeg. */
 function trapDmg(g,ev,pos,card,type){
-  if(card.id==='octopus'){ev.push({t:'msg',pos,text:'Mutilated Octopus è immune alla trappola'});return;}
+  if(card.id==='octopus'){ev.push({t:'msg',pos,text:T('Mutilated Octopus è immune alla trappola')});return;}
   const n=type==='bomb'?4:type==='spike'?2:1,ok=hit(g,pos,n,'trap');
   ev.push({t:'trap',pos,k:type==='bomb'?'bomb':type==='spike'?'spike':'web',d:ok===true?-n*(card.id==='napoleon'?2:1):0});
 }
@@ -398,64 +743,64 @@ const AURA_FX=['tower','tobacco'];
 const pickSpec=(options,n,label)=>options.length?{kind:'pos',options,n,label}:null;
 const FX={
  flower:{run(g,ev){CORNERS.forEach(q=>{g.blocks[q]={until:g.tn+1};ev.push({t:'block',pos:q});});}},
- plant:{spec:(g,p,pos)=>pickSpec(adj(pos).filter(q=>g.board[q]&&g.board[q].owner!==p),1,'Scegli la carta avversaria adiacente da cui rubare 2 punti'),
-   run(g,ev,p,pos,t){const q=t[0];if(!q)return;g.board[pos].tg=[g.board[q].uid];g.board[pos].mod+=2;ev.push({t:'msg',pos:q,text:'Carnivorous Plant mangia 2 punti'});}},
- smoker:{spec:(g,p,pos)=>pickSpec(adj(pos).filter(q=>isEmpty(g,q)),1,'Scegli lo spazio vuoto adiacente per la bomba'),
+ plant:{spec:(g,p,pos)=>pickSpec(adj(pos).filter(q=>g.board[q]&&g.board[q].owner!==p),1,T('Scegli la carta avversaria adiacente da cui rubare 2 punti')),
+   run(g,ev,p,pos,t){const q=t[0];if(!q)return;g.board[pos].tg=[g.board[q].uid];g.board[pos].mod+=2;ev.push({t:'msg',pos:q,text:T('Carnivorous Plant mangia 2 punti')});}},
+ smoker:{spec:(g,p,pos)=>pickSpec(adj(pos).filter(q=>isEmpty(g,q)),1,T('Scegli lo spazio vuoto adiacente per la bomba')),
    run(g,ev,p,pos,t){t.forEach(q=>{g.traps[q]={type:'bomb',owner:p};ev.push({t:'trapput',pos:q,k:'bomb'});});}},
- snowman:{spec:(g,p,pos)=>pickSpec(adj(pos),2,'Scegli due spazi adiacenti da congelare'),
+ snowman:{spec:(g,p,pos)=>pickSpec(adj(pos),2,T('Scegli due spazi adiacenti da congelare')),
    run(g,ev,p,pos,t){t.forEach(q=>{g.ice[q]={until:g.tn+4,owner:p};ev.push({t:'ice',pos:q});});}},
  queen:{run(g,ev,p,pos){const o=ORDER.filter(q=>g.board[q]&&g.board[q].owner!==p);
-   if(o.length){const q=o[Math.floor(Math.random()*o.length)];g.board[pos].tg=[g.board[q].uid];ev.push({t:'msg',pos:q,text:'Queen Bee punge a caso: −2'});}}},
- turtle:{run(g,ev,p){const h=g.hands[1-p];if(!h.length){ev.push({t:'msg',text:'Young Turtle: l\'avversario non ha carte in mano'});return;}
+   if(o.length){const q=o[Math.floor(Math.random()*o.length)];g.board[pos].tg=[g.board[q].uid];ev.push({t:'msg',pos:q,text:T('Queen Bee punge a caso: −2')});}}},
+ turtle:{run(g,ev,p){const h=g.hands[1-p];if(!h.length){ev.push({t:'msg',text:T('Young Turtle: l\'avversario non ha carte in mano')});return;}
    const id=h.splice(Math.floor(Math.random()*h.length),1)[0];g.gy[1-p].push(id);ev.push({t:'discard',p:1-p,id});}},
  wrestler:{run(g,ev,p,pos){adj(pos).forEach(q=>{const c=g.board[q];if(c&&c.owner!==p&&hit(g,q,1,'card'))ev.push({t:'msg',pos:q,text:'Baby Wrestler: −1'});});}},
  spider:{run(g,ev,p,pos){const t=adj(pos).filter(q=>isEmpty(g,q));const grp=++g.grp;t.forEach(q=>{g.traps[q]={type:'web',owner:p,grp};ev.push({t:'trapput',pos:q,k:'web'});});}},
- cactus:{spec:(g,p)=>pickSpec(ORDER.filter(q=>isEmpty(g,q)),2,'Scegli due spazi vuoti per le spine'),
+ cactus:{spec:(g,p)=>pickSpec(ORDER.filter(q=>isEmpty(g,q)),2,T('Scegli due spazi vuoti per le spine')),
    run(g,ev,p,pos,t){t.forEach(q=>{g.traps[q]={type:'spike',owner:p};ev.push({t:'trapput',pos:q,k:'spike'});});}},
- frog:{spec:()=>pickSpec(ORDER,1,'Scegli la posizione da avvelenare'),
+ frog:{spec:()=>pickSpec(ORDER,1,T('Scegli la posizione da avvelenare')),
    run(g,ev,p,pos,t){if(!g.psn)g.psn={};t.forEach(q=>{g.psn[q]={until:g.tn+3,owner:p};ev.push({t:'psn',pos:q});});}},
- sniper:{spec:(g,p)=>pickSpec(ORDER.filter(q=>g.board[q]&&g.board[q].owner!==p),1,'Scegli la carta avversaria da colpire (−1)'),
+ sniper:{spec:(g,p)=>pickSpec(ORDER.filter(q=>g.board[q]&&g.board[q].owner!==p),1,T('Scegli la carta avversaria da colpire (−1)')),
    run(g,ev,p,pos,t){const q=t[0];if(q&&hit(g,q,1,'card'))ev.push({t:'msg',pos:q,text:'M.I.P. The Sniper: −1'});}},
- bull:{spec:(g,p,pos)=>pickSpec(adj(pos).filter(q=>g.board[q]&&g.board[q].owner!==p),1,'Scegli la carta avversaria adiacente da caricare'),
-   run(g,ev,p,pos,t){const q=t[0];if(!q)return;g.board[pos].bt=g.board[q].uid;ev.push({t:'msg',pos:q,text:'Crazy Bull punta questa carta'});}},
- parasite:{spec:(g,p,pos)=>pickSpec(adj(pos).filter(q=>g.board[q]&&g.board[q].owner!==p),1,'Scegli la carta avversaria adiacente a cui rubare punti'),
-   run(g,ev,p,pos,t){const q=t[0];if(!q)return;g.board[pos].ps=g.board[q].uid;ev.push({t:'msg',pos:q,text:'Annoying Parasite si attacca a questa carta'});}},
- taeg:{spec:(g,p)=>g.tt?pickSpec(ORDER.filter(q=>g.board[q]&&g.board[q].owner!==p),1,'Scegli la carta avversaria su cui lanciare la trappola'):null,
+ bull:{spec:(g,p,pos)=>pickSpec(adj(pos).filter(q=>g.board[q]&&g.board[q].owner!==p),1,T('Scegli la carta avversaria adiacente da caricare')),
+   run(g,ev,p,pos,t){const q=t[0];if(!q)return;g.board[pos].bt=g.board[q].uid;ev.push({t:'msg',pos:q,text:T('Crazy Bull punta questa carta')});}},
+ parasite:{spec:(g,p,pos)=>pickSpec(adj(pos).filter(q=>g.board[q]&&g.board[q].owner!==p),1,T('Scegli la carta avversaria adiacente a cui rubare punti')),
+   run(g,ev,p,pos,t){const q=t[0];if(!q)return;g.board[pos].ps=g.board[q].uid;ev.push({t:'msg',pos:q,text:T('Annoying Parasite si attacca a questa carta')});}},
+ taeg:{spec:(g,p)=>g.tt?pickSpec(ORDER.filter(q=>g.board[q]&&g.board[q].owner!==p),1,T('Scegli la carta avversaria su cui lanciare la trappola')):null,
    run(g,ev,p,pos,t){const ty=g.tt;delete g.tt;const q=t[0];if(!ty||!q||!g.board[q])return;
-     ev.push({t:'msg',pos:q,text:'Machine Gun Taeg lancia la trappola'});trapDmg(g,ev,q,g.board[q],ty);}},
+     ev.push({t:'msg',pos:q,text:T('Machine Gun Taeg lancia la trappola')});trapDmg(g,ev,q,g.board[q],ty);}},
  golden:{run(g,ev,p){draw(g,ev,p);}},
- doll:{spec:(g,p)=>g.gy[p].length?{kind:'gy',options:g.gy[p].slice(),n:1,label:'Scegli una carta dal tuo cimitero'}:null,
-   run(g,ev,p,pos,t){const id=t[0];if(!id)return;const i=g.gy[p].indexOf(id);if(i<0)return;g.gy[p].splice(i,1);g.hands[p].push(id);ev.push({t:'msg',text:'Riprende '+CARDS[id].n+' dal cimitero'});}},
- fanuzzi:{spec:(g,p,pos)=>pickSpec(adj(pos),1,'Scegli la posizione adiacente da bloccare'),
+ doll:{spec:(g,p)=>g.gy[p].length?{kind:'gy',options:g.gy[p].slice(),n:1,label:T('Scegli una carta dal tuo cimitero')}:null,
+   run(g,ev,p,pos,t){const id=t[0];if(!id)return;const i=g.gy[p].indexOf(id);if(i<0)return;g.gy[p].splice(i,1);g.hands[p].push(id);ev.push({t:'msg',text:T('Riprende ')+CARDS[id].n+T(' dal cimitero')});}},
+ fanuzzi:{spec:(g,p,pos)=>pickSpec(adj(pos),1,T('Scegli la posizione adiacente da bloccare')),
    run(g,ev,p,pos,t){t.forEach(q=>{g.blocks[q]={until:g.tn+1};ev.push({t:'block',pos:q});});}},
- coral:{run(g,ev,p){if(!g.nodraw)g.nodraw=[0,0];g.nodraw[1-p]=Math.max(g.nodraw[1-p],g.tn+3);ev.push({t:'msg',text:'Phantom Coral: l\'avversario non pescherà per due turni'});}},
+ coral:{run(g,ev,p){if(!g.nodraw)g.nodraw=[0,0];g.nodraw[1-p]=Math.max(g.nodraw[1-p],g.tn+3);ev.push({t:'msg',text:T('Phantom Coral: l\'avversario non pescherà per due turni')});}},
  beaver:{run(g,ev,p,pos){const o=adj(pos).filter(q=>enemyTrap(g,p,q));if(o.length)disarm(g,ev,p,o[Math.floor(Math.random()*o.length)]);}},
- mouse:{spec:(g,p)=>pickSpec(ORDER.filter(q=>enemyTrap(g,p,q)),1,'Scegli la trappola avversaria da disinnescare'),
+ mouse:{spec:(g,p)=>pickSpec(ORDER.filter(q=>enemyTrap(g,p,q)),1,T('Scegli la trappola avversaria da disinnescare')),
    run(g,ev,p,pos,t){if(t[0])disarm(g,ev,p,t[0]);}},
- javelin:{spec:(g,p)=>pickSpec(ORDER.filter(q=>g.board[q]&&g.board[q].owner!==p),1,'Scegli la carta avversaria da far tornare in mano'),
+ javelin:{spec:(g,p)=>pickSpec(ORDER.filter(q=>g.board[q]&&g.board[q].owner!==p),1,T('Scegli la carta avversaria da far tornare in mano')),
    run(g,ev,p,pos,t){if(t[0])takeBack(g,ev,t[0]);}},   /* sceglie chi gioca il Javelin */
  /* tobacco: aura passiva, vedi cardPts (nessun effetto all'ingresso) */
- lumber:{spec:(g,p,pos)=>pickSpec(ORDER.filter(q=>q!==pos&&g.board[q]&&g.board[q].owner===p),2,'Scegli due tue carte (+2 ciascuna)'),
+ lumber:{spec:(g,p,pos)=>pickSpec(ORDER.filter(q=>q!==pos&&g.board[q]&&g.board[q].owner===p),2,T('Scegli due tue carte (+2 ciascuna)')),
    run(g,ev,p,pos,t){g.board[pos].tg=t.filter(q=>g.board[q]).map(q=>g.board[q].uid);}},   /* i bersagli restano legati alla Lumber Mill: perdono il +2 se lei lascia il campo */
  /* ---- Set 2 ---- */
- parrot:{spec:(g,p,pos)=>pickSpec(adj(pos).filter(q=>g.board[q]&&g.board[q].owner!==p),1,'Scegli la carta avversaria adiacente di cui copiare il livello'),
-   run(g,ev,p,pos,t){const c=t[0]&&g.board[t[0]];if(!c)return;const v=CARDS[c.id].pt;g.board[pos].mod+=v;ev.push({t:'msg',pos,text:'Yellow Parrot copia il livello di '+CARDS[c.id].n+' (+'+v+')'});}},
+ parrot:{spec:(g,p,pos)=>pickSpec(adj(pos).filter(q=>g.board[q]&&g.board[q].owner!==p),1,T('Scegli la carta avversaria adiacente di cui copiare il livello')),
+   run(g,ev,p,pos,t){const c=t[0]&&g.board[t[0]];if(!c)return;const v=CARDS[c.id].pt;g.board[pos].mod+=v;ev.push({t:'msg',pos,text:T('Yellow Parrot copia il livello di ')+CARDS[c.id].n+' (+'+v+')'});}},
  icecream:{run(g,ev,p,pos){adj(pos).forEach(q=>{g.ice[q]={until:g.tn+4,owner:p};ev.push({t:'ice',pos:q});});}},
- wall:{spec:(g,p,pos)=>pickSpec(adj(pos).filter(q=>g.board[q]),1,'Scegli la carta adiacente da proteggere'),
-   run(g,ev,p,pos,t){const q=t[0],c=q&&g.board[q];if(!c)return;g.board[pos].pr={uid:c.uid,pos:q};ev.push({t:'msg',pos:q,text:'Bricks Wall protegge '+CARDS[c.id].n});}},
- muddy:{spec:(g,p,pos)=>pickSpec(adj(pos),2,'Scegli due posizioni adiacenti da avvelenare'),
+ wall:{spec:(g,p,pos)=>pickSpec(adj(pos).filter(q=>g.board[q]),1,T('Scegli la carta adiacente da proteggere')),
+   run(g,ev,p,pos,t){const q=t[0],c=q&&g.board[q];if(!c)return;g.board[pos].pr={uid:c.uid,pos:q};ev.push({t:'msg',pos:q,text:T('Bricks Wall protegge ')+CARDS[c.id].n});}},
+ muddy:{spec:(g,p,pos)=>pickSpec(adj(pos),2,T('Scegli due posizioni adiacenti da avvelenare')),
    run(g,ev,p,pos,t){if(!g.psn)g.psn={};t.forEach(q=>{g.psn[q]={until:g.tn+5,owner:p};ev.push({t:'psn',pos:q});});}},
  nerd:{spec:(g,p,pos)=>{
      const src=ORDER.filter(q=>q!==pos&&g.board[q]&&!isBlocked(g,q)),dst=ORDER.filter(q=>!g.board[q]&&!isBlocked(g,q));
      if(!src.length||!dst.length)return null;
-     return {kind:'pos',options:src.concat(dst),n:2,label:'Scegli la carta da spostare e la posizione vuota di arrivo',
+     return {kind:'pos',options:src.concat(dst),n:2,label:T('Scegli la carta da spostare e la posizione vuota di arrivo'),
        ok:t=>t.length===2&&((src.includes(t[0])&&dst.includes(t[1]))||(src.includes(t[1])&&dst.includes(t[0])))};},
    run(g,ev,p,pos,t){
      if(t.length!==2)return;
      const from=g.board[t[0]]?t[0]:t[1],to=from===t[0]?t[1]:t[0],c=g.board[from];
      if(!c||g.board[to]||isBlocked(g,from)||isBlocked(g,to))return;
      delete g.board[from];g.board[to]=c;
-     ev.push({t:'msg',pos:to,text:'Nerd Developer sposta '+CARDS[c.id].n+' da '+from+' a '+to});
+     ev.push({t:'msg',pos:to,text:T('Nerd Developer sposta ')+CARDS[c.id].n+T(' da ')+from+T(' a ')+to});
      triggerTrap(g,ev,c.owner,to,c);}}
 };
 /* Trappole avversarie (bomba, ragnatela, ghiaccio di chi non è p) */
@@ -468,7 +813,7 @@ function disarm(g,ev,p,q){
 function takeBack(g,ev,q){
   const c=g.board[q];if(!c)return;
   delete g.board[q];g.hands[c.owner].push(baseId(c));noteKnown(g,c.owner,baseId(c));
-  ev.push({t:'msg',pos:q,text:CARDS[baseId(c)].n+' torna in mano'});
+  ev.push({t:'msg',pos:q,text:CARDS[baseId(c)].n+T(' torna in mano')});
 }
 const javOpts=g=>g.jav?ORDER.filter(q=>g.board[q]&&g.board[q].owner===g.jav.p):[];
 /* Demonic Puppy: dopo due turni dell'avversario, all'inizio del turno del proprietario diventa Demonic Dog. */
@@ -476,7 +821,7 @@ function evolvePuppies(g,ev,p){
   for(const q of ORDER){
     const c=g.board[q];
     if(c&&c.id==='puppy'&&c.owner===p&&g.tn>=c.t+4&&!frozen(g,q)){
-      ev.push({t:'msg',pos:q,text:'Demonic Puppy si evolve in Demonic Dog!'});
+      ev.push({t:'msg',pos:q,text:T('Demonic Puppy si evolve in Demonic Dog!')});
       run(g,ev,()=>{c.base='puppy';c.id='dog';});
     }
   }
@@ -503,7 +848,7 @@ function draw(g,ev,p){
 /* Hopeless Boy: esplode all'inizio del turno successivo del suo proprietario. */
 function boomOpts(g){return g.boom?adj(g.boom.pos).filter(q=>g.board[q]&&g.board[q].owner!==g.boom.p):[];}
 function boomRun(g,ev,pos,t){
-  ev.push({t:'msg',pos,text:'Hopeless Boy esplode!'});
+  ev.push({t:'msg',pos,text:T('Hopeless Boy esplode!')});
   run(g,ev,()=>{if(t&&g.board[t])hit(g,t,5,'card');});
   run(g,ev,()=>{const h=g.board[pos];if(h&&h.id==='hopeless'){const v=cardPts(g,pos);g.gy[h.owner].push('hopeless');delete g.board[pos];ev.push({t:'destroy',pos,id:'hopeless',owner:h.owner,why:'boom',v});}});
 }
@@ -556,7 +901,7 @@ function shouldEnd(g){
 function landDig(g,ev,p){
   const d=g.digs[p];g.digs[p]=null;
   const c=g.board[d.pos];
-  if(isBlocked(g,d.pos)||(c&&c.owner===p)){g.back=p;ev.push({t:'msg',pos:d.pos,text:'Martin the Digger è stato bloccato! Fai un\'altra mossa, poi torna in mano'});return false;}
+  if(isBlocked(g,d.pos)||(c&&c.owner===p)){g.back=p;ev.push({t:'msg',pos:d.pos,text:T('Martin the Digger è stato bloccato! Fai un\'altra mossa, poi torna in mano')});return false;}
   run(g,ev,()=>place(g,ev,p,'martin',d.pos));
   return true;
 }
@@ -573,7 +918,7 @@ function endTurnFx(g,ev){
     const c=g.board[q];if(!c||c.id!=='parasite'||!c.ps||frozen(g,q))continue;
     const tq=ORDER.find(x=>g.board[x]&&g.board[x].uid===c.ps);
     if(!tq){c.ps=null;continue;}
-    ev.push({t:'msg',pos:tq,text:'Annoying Parasite ruba 1 punto'});
+    ev.push({t:'msg',pos:tq,text:T('Annoying Parasite ruba 1 punto')});
     run(g,ev,()=>{if(hit(g,tq,1,'card')===true)c.mod+=1;});
   }
   for(const q of ORDER){
@@ -588,7 +933,7 @@ function explodeAtomics(g,ev,p){
   for(const q of ORDER){
     const c=g.board[q];
     if(!c||c.id!=='atomic'||c.owner!==p||c.t>=g.tn||frozen(g,q))continue;
-    ev.push({t:'msg',pos:q,text:'Atomic Bomb esplode!'});
+    ev.push({t:'msg',pos:q,text:T('Atomic Bomb esplode!')});
     run(g,ev,()=>{for(const x of adj(q))hit(g,x,3,'card');});
     run(g,ev,()=>{const h=g.board[q];if(h&&h.id==='atomic'){const v=cardPts(g,q);g.gy[h.owner].push('atomic');delete g.board[q];ev.push({t:'destroy',pos:q,id:'atomic',owner:h.owner,why:'boom',v});}});
   }
@@ -601,10 +946,10 @@ function chargeBulls(g,ev,p){
     const uid=b.bt;b.bt=null;
     const tq=ORDER.find(x=>g.board[x]&&g.board[x].uid===uid&&g.board[x].owner!==p);
     if(!tq)continue;
-    ev.push({t:'msg',pos:q,text:'Crazy Bull carica!'});
+    ev.push({t:'msg',pos:q,text:T('Crazy Bull carica!')});
     run(g,ev,()=>{hit(g,tq,3,'card');});
     if(!g.board[tq]||g.board[tq].uid!==uid)
-      run(g,ev,()=>{const bb=g.board[q];if(bb&&bb.id==='bull'&&!g.board[tq]){delete g.board[q];g.board[tq]=bb;ev.push({t:'msg',pos:tq,text:'Crazy Bull prende il suo posto'});}});
+      run(g,ev,()=>{const bb=g.board[q];if(bb&&bb.id==='bull'&&!g.board[tq]){delete g.board[q];g.board[tq]=bb;ev.push({t:'msg',pos:tq,text:T('Crazy Bull prende il suo posto')});}});
   }
 }
 function advance(g,ev,resume){
@@ -641,33 +986,33 @@ function advance(g,ev,resume){
 }
 /* Applica una mossa. Ritorna {g,ev} oppure {err}. */
 function applyMove(g0,p,m){
-  if(g0.over)return {err:'La partita è finita'};
-  if(g0.turn!==p)return {err:'Non è il tuo turno'};
+  if(g0.over)return {err:T('La partita è finita')};
+  if(g0.turn!==p)return {err:T('Non è il tuo turno')};
   const g=clone(g0),ev=[];g.passes=0;
-  if(g.jav&&m.type!=='jav')return {err:'Scegli prima la carta da riprendere in mano (Javelin Thrower)'};
+  if(g.jav&&m.type!=='jav')return {err:T('Scegli prima la carta da riprendere in mano (Javelin Thrower)')};
   if(m.type==='jav'){
-    if(!g.jav||g.jav.p!==p)return {err:'Nessuna scelta da fare'};
+    if(!g.jav||g.jav.p!==p)return {err:T('Nessuna scelta da fare')};
     const t=(m.targets||[])[0];
-    if(!javOpts(g).includes(t))return {err:'Scelta non valida'};
+    if(!javOpts(g).includes(t))return {err:T('Scelta non valida')};
     delete g.jav;
     run(g,ev,()=>takeBack(g,ev,t));
     if(shouldEnd(g)){endGame(g,ev);return {g,ev};}
     advance(g,ev,true);
     return {g,ev};
   }
-  if(g.boom&&m.type!=='boom')return {err:'Scegli prima il bersaglio di Hopeless Boy'};
+  if(g.boom&&m.type!=='boom')return {err:T('Scegli prima il bersaglio di Hopeless Boy')};
   if(m.type==='boom'){
-    if(!g.boom||g.boom.p!==p)return {err:'Nessuna esplosione da risolvere'};
+    if(!g.boom||g.boom.p!==p)return {err:T('Nessuna esplosione da risolvere')};
     const opts=boomOpts(g),t=(m.targets||[])[0];
-    if(opts.length&&!opts.includes(t))return {err:'Bersaglio non valido'};
+    if(opts.length&&!opts.includes(t))return {err:T('Bersaglio non valido')};
     const pos=g.boom.pos;delete g.boom;
     boomRun(g,ev,pos,opts.length?t:null);
     if(!hasMove(g,p)){g.passes=1;ev.push({t:'pass',p});advance(g,ev);}
     return {g,ev};
   }
   if(m.type==='play'){
-    if(!g.hands[p].includes(m.card))return {err:'Carta non in mano'};
-    if(!legalPos(g,p,m.card).includes(m.pos))return {err:'Posizione non valida'};
+    if(!g.hands[p].includes(m.card))return {err:T('Carta non in mano')};
+    if(!legalPos(g,p,m.card).includes(m.pos))return {err:T('Posizione non valida')};
     g.hands[p].splice(g.hands[p].indexOf(m.card),1);   /* toglie una sola copia (possono esserci doppioni) */
     if(g.known&&g.known[p]){const ki=g.known[p].indexOf(m.card);if(ki>=0)g.known[p].splice(ki,1);}
     const dig=m.card==='martin'&&!!g.board[m.pos];
@@ -679,19 +1024,19 @@ function applyMove(g0,p,m){
     const f=FX[m.card];
     /* Sticky Caterpilar: la prima carta avversaria giocata accanto a lui non attiva il suo effetto */
     const cb=dig?undefined:catBlocker(g,p,m.pos);
-    if(cb!==undefined){g.board[cb].used=true;if(f&&c&&c.id===m.card&&!frozen(g,m.pos))ev.push({t:'msg',pos:m.pos,text:'Sticky Caterpilar: l\'effetto di '+CARDS[m.card].n+' non si attiva'});}
+    if(cb!==undefined){g.board[cb].used=true;if(f&&c&&c.id===m.card&&!frozen(g,m.pos))ev.push({t:'msg',pos:m.pos,text:T('Sticky Caterpilar: l\'effetto di ')+CARDS[m.card].n+T(' non si attiva')});}
     if(!dig&&c&&c.id===m.card&&!frozen(g,m.pos)&&!f&&AURA_FX.includes(m.card))ev.push({t:'fx',id:m.card,pos:m.pos,p,tg:[]});
     if(!dig&&c&&c.id===m.card&&!frozen(g,m.pos)&&f&&cb===undefined){
       const spec=f.spec?f.spec(g,p,m.pos):null;let t=[];
       if(spec){
-        if(spec.kind==='gy'){t=m.targets||[];if(t.length!==1||!spec.options.includes(t[0]))return {err:'Scelta non valida'};}
+        if(spec.kind==='gy'){t=m.targets||[];if(t.length!==1||!spec.options.includes(t[0]))return {err:T('Scelta non valida')};}
         else if(spec.options.length<=spec.n)t=spec.options.slice();
-        else{t=m.targets||[];if(t.length!==spec.n||new Set(t).size!==t.length||!t.every(x=>spec.options.includes(x))||(spec.ok&&!spec.ok(t)))return {err:'Scelta non valida'};}
+        else{t=m.targets||[];if(t.length!==spec.n||new Set(t).size!==t.length||!t.every(x=>spec.options.includes(x))||(spec.ok&&!spec.ok(t)))return {err:T('Scelta non valida')};}
       }
       if(LOG_FX.includes(m.card))ev.push({t:'fx',id:m.card,pos:m.pos,p,tg:t.slice()});
       run(g,ev,()=>f.run(g,ev,p,m.pos,t));
     }
-  }else return {err:'Mossa sconosciuta'};
+  }else return {err:T('Mossa sconosciuta')};
   giveBack(g,p);
   cataPhase(g,ev);
   if(shouldEnd(g))endGame(g,ev);
@@ -1011,7 +1356,7 @@ const $=id=>document.getElementById(id);
 const sleep=ms=>new Promise(r=>setTimeout(r,ms));
 let toastT=0;
 function toast(t){const e=$('toast');e.textContent=t;e.classList.add('on');clearTimeout(toastT);toastT=setTimeout(()=>e.classList.remove('on'),2400);}
-function banner(t){const e=$('banner');e.textContent=t;e.classList.add('on');}
+function banner(t){if(LANG==='en')t=String(t).replace(/^You (\w+?)s\b/,'You $1');const e=$('banner');e.textContent=t;e.classList.add('on');}
 function unbanner(){$('banner').classList.remove('on');}
 
 /* ---------- viste ---------- */
@@ -1019,12 +1364,12 @@ function cardH(id,o){o=o||{};const d=CARDS[id];const pts=o.pts!=null?o.pts:d.pt;
   const cl=pts>d.pt?'up':pts<d.pt?'down':'';
   return '<div class="card r-'+d.r+' '+(o.mine?'mine':o.theirs?'theirs':'')+(o.frz?' frz':'')+'" data-cid="'+id+'"'+(o.pos?' data-cpos="'+o.pos+'"':'')+'><div class="rar"></div><div class="nm">'+d.n+'</div><div class="pc '+cl+'">'+pts+'</div>'+(o.lock?'<span class="lk">🔒</span>':'')+'</div>';}
 function vMenu(){
-  return '<div class="center"><h1>Luke Carder</h1><p>Gioco di carte 3x3 per due. Una partita, 1 contro 1.</p>'+
-   (S.noWrite?'<div class="bar bad">Con questo accesso non puoi giocare: serve il permesso di Contributor sull\'artefatto.</div>':'')+
-   (S.pickLvl?'<div class="menucol"><p style="margin:0;text-align:center">Scegli la difficoltà del bot</p><button class="btn pri" data-act="solo-easy">Facile</button><button class="btn" data-act="solo-hard">Difficile</button><button class="btn" data-act="solo-back">Indietro</button></div>'
-   :'<div class="menucol"><button class="btn pri" data-act="host">Host</button><button class="btn" data-act="joinopen">Join</button><button class="btn" data-act="solo">Giocatore singolo</button><button class="btn" data-act="deck">Deck</button><button class="btn" data-act="cards">Cards</button><button class="btn" data-act="rules">Regole</button></div>')+
-   '<p class="dknote">'+(validDeck(myDeck())?'Giochi con il tuo Deck.':'Per giocare completa prima il tuo Deck (9 carte).')+'</p>'+
-   (S.join?'<div class="row"><input id="codein" class="code" maxlength="5" placeholder="CODICE" autocomplete="off" autocapitalize="characters" aria-label="Codice partita"><button class="btn pri" data-act="join">Entra</button></div>':'')+
+  return T('<div class="center"><h1>Luke Carder</h1><p>Gioco di carte 3x3 per due. Una partita, 1 contro 1.</p>')+
+   (S.noWrite?T('<div class="bar bad">Con questo accesso non puoi giocare: serve il permesso di Contributor sull\'artefatto.</div>'):'')+
+   (S.pickLvl?T('<div class="menucol"><p style="margin:0;text-align:center">Scegli la difficoltà del bot</p><button class="btn pri" data-act="solo-easy">Facile</button><button class="btn" data-act="solo-hard">Difficile</button><button class="btn" data-act="solo-back">Indietro</button></div>')
+   :T('<div class="menucol"><button class="btn pri" data-act="host">Host</button><button class="btn" data-act="joinopen">Join</button><button class="btn" data-act="solo">Giocatore singolo</button><button class="btn" data-act="deck">Deck</button><button class="btn" data-act="cards">Cards</button><button class="btn" data-act="rules">Regole</button></div>'))+
+   '<div class="row" style="justify-content:center"><button class="btn sm" data-act="lang">'+(LANG==='en'?'🌐 Italiano':'🌐 English')+'</button></div>'+'<p class="dknote">'+(validDeck(myDeck())?T('Giochi con il tuo Deck.'):T('Per giocare completa prima il tuo Deck (9 carte).'))+'</p>'+
+   (S.join?T('<div class="row"><input id="codein" class="code" maxlength="5" placeholder="CODICE" autocomplete="off" autocapitalize="characters" aria-label="Codice partita"><button class="btn pri" data-act="join">Entra</button></div>'):'')+
    '<div class="err">'+esc(S.err)+'</div><div class="ver">v. '+VERSION+'</div></div>';}
 /* Deck builder: 9 slot con il bannerino della rarità. Slot vuoto -> elenco carte di quella rarità; carta inserita -> bottone "Rimuovi". */
 function vDeck(){
@@ -1032,42 +1377,42 @@ function vDeck(){
   const slot=i=>{const id=S.slots[i],r=SLOT_R[i];
     const box=id?'<div class="mini slot filled'+(S.rm===i?' sel':'')+'" data-act="dslot" data-i="'+i+'">'+cardH(id)+'</div>'
       :'<div class="mini slot empty r-'+r+(S.pick===i?' sel':'')+'" data-act="dslot" data-i="'+i+'"><div class="rar"></div><span class="plus">+</span><span class="sr rl '+r+'">'+RAR_LABEL[r]+'</span></div>';
-    return '<div class="sw">'+box+(id&&S.rm===i?'<button class="btn warn sm" data-act="drm" data-i="'+i+'">Rimuovi</button>':'<span class="sph"></span>')+'</div>';};
+    return '<div class="sw">'+box+(id&&S.rm===i?'<button class="btn warn sm" data-act="drm" data-i="'+i+T('">Rimuovi</button>'):'<span class="sph"></span>')+'</div>';};
   const rows=[['legendary',[0]],['rare',[1,2,3]],['common',[4,5,6,7,8]]];
   let pk='';
   if(S.pick!=null){const r=SLOT_R[S.pick],used=myDeck();
-    pk='<div class="pkbox"><div class="row"><b class="rl '+r+'">Scegli una carta '+RAR_LABEL[r]+'</b><span class="sp"></span><button class="btn sm" data-act="dpickclose">Chiudi</button></div>'+
+    pk='<div class="pkbox"><div class="row"><b class="rl '+r+T('">Scegli una carta ')+RAR_LABEL[r]+T('</b><span class="sp"></span><button class="btn sm" data-act="dpickclose">Chiudi</button></div>')+
       '<div class="pkgrid">'+deckIds().filter(id=>CARDS[id].r===r).map(id=>'<div class="pkc'+(used.includes(id)?' used':'')+'" data-act="dset" data-id="'+id+'"><div class="mini">'+cardH(id)+'</div></div>').join('')+'</div></div>';}
-  return '<div class="wide"><div class="row"><h2>Deck</h2><span class="sp"></span><button class="btn pri" data-act="menu">Torna al menu</button></div>'+
-    '<p style="color:var(--mute);margin:0">9 carte tutte diverse: 1 Legendary, 3 Rare, 5 Common. Tocca uno spazio vuoto per scegliere la carta; tocca una carta inserita per rimuoverla. Il deck si salva da solo e si usa nella modalità Classic.</p>'+
+  return T('<div class="wide"><div class="row"><h2>Deck</h2><span class="sp"></span><button class="btn pri" data-act="menu">Torna al menu</button></div>')+
+    T('<p style="color:var(--mute);margin:0">9 carte tutte diverse: 1 Legendary, 3 Rare, 5 Common. Tocca uno spazio vuoto per scegliere la carta; tocca una carta inserita per rimuoverla. Il deck si salva da solo e si usa nella modalità Classic.</p>')+
     '<div class="row dkcount">'+[0,1,2].map(n=>'<button class="btn sm'+(S.dsel===n?' pri':'')+'" data-act="dsel" data-n="'+n+'">Deck '+(n+1)+'</button>').join('')+
-      '<span class="sp"></span><button class="btn warn sm" data-act="dclear">Svuota deck</button></div>'+
-    '<div class="row dkcount"><b class="'+(ok?'dkok':'')+'">'+myDeck().length+'/9'+(ok?' · deck pronto ✓':'')+'</b><span style="color:var(--mute);font-size:12px">Si gioca con il Deck '+(S.dsel+1)+' (l\'ultimo selezionato)</span></div>'+
+      T('<span class="sp"></span><button class="btn warn sm" data-act="dclear">Svuota deck</button></div>')+
+    '<div class="row dkcount"><b class="'+(ok?'dkok':'')+'">'+myDeck().length+'/9'+(ok?T(' · deck pronto ✓'):'')+T('</b><span style="color:var(--mute);font-size:12px">Si gioca con il Deck ')+(S.dsel+1)+T(' (l\'ultimo selezionato)</span></div>')+
     rows.map(x=>'<div class="dkrow"><span class="rl '+x[0]+'">'+RAR_LABEL[x[0]]+'</span><div class="row dkslots">'+x[1].map(slot).join('')+'</div></div>').join('')+
     pk+'<div id="info" class="dkinfo">'+infoH()+'</div></div>';}
 function vCards(){
   const ids=deckIds();
-  return '<div class="wide"><div class="row"><h2>Cards</h2><span class="sp"></span><button class="btn pri" data-act="menu">Torna al menu</button></div>'+
-    '<p style="color:var(--mute);margin:0">'+ids.length+' carte. Ogni mazzo ha 9 carte: 1 Legendary, 3 Rare e 5 Common. In modalità Random sono casuali, in Classic usi il tuo Deck (le ripetizioni tra i due giocatori sono ammesse).</p>'+
+  return T('<div class="wide"><div class="row"><h2>Cards</h2><span class="sp"></span><button class="btn pri" data-act="menu">Torna al menu</button></div>')+
+    '<p style="color:var(--mute);margin:0">'+ids.length+T(' carte. Ogni mazzo ha 9 carte: 1 Legendary, 3 Rare e 5 Common. In modalità Random sono casuali, in Classic usi il tuo Deck (le ripetizioni tra i due giocatori sono ammesse).</p>')+
     ['legendary','rare','common'].map(r=>{const l=ids.filter(id=>CARDS[id].r===r);
       return '<h3 class="rl '+r+'">'+RAR_LABEL[r]+' ('+l.length+')</h3><div class="cardsgrid">'+l.map(id=>'<div class="it"><div class="mini">'+cardH(id)+'</div><div><b>'+CARDS[id].n+'</b><p>'+CARDS[id].fx+'</p></div></div>').join('')+'</div>';}).join('')+
-    (USE_S2?'':'<h3 class="rl common">Set 2 — in prova, non ancora nel Deck ('+set2Ids().length+')</h3><div class="cardsgrid">'+set2Ids().map(id=>'<div class="it"><div class="mini">'+cardH(id)+'</div><div><b>'+CARDS[id].n+'</b><p>'+CARDS[id].fx+'</p></div></div>').join('')+'</div>')+'</div>';}
+    (USE_S2?'':T('<h3 class="rl common">Set 2 — in prova, non ancora nel Deck (')+set2Ids().length+')</h3><div class="cardsgrid">'+set2Ids().map(id=>'<div class="it"><div class="mini">'+cardH(id)+'</div><div><b>'+CARDS[id].n+'</b><p>'+CARDS[id].fx+'</p></div></div>').join('')+'</div>')+'</div>';}
 function vLobby(){
-  return '<div class="center"><h2>In attesa dell\'avversario…</h2>'+
-   (S.idx===0?'<p>Dai questo codice al tuo amico: deve aprire questo stesso link e premere Join.</p><div class="bigcode">'+esc(S.code)+'</div><div class="row"><button class="btn" data-act="copy">Copia codice</button></div>':'<p>Sei dentro la partita '+esc(S.code)+'. Si parte tra un attimo.</p>')+
-   '<div class="row"><button class="btn" data-act="exit">Annulla e torna al menu</button></div>'+(S.confirmExit?exitBar():'')+'<div class="err">'+esc(S.err)+'</div></div>';}
-function vMsg(){return '<div class="center"><h2>'+esc(S.msg)+'</h2><div class="row"><button class="btn pri" data-act="menu">Torna al menu</button></div></div>';}
-function exitBar(){return '<div class="bar bad">Sei sicuro di voler uscire? La partita verrà annullata. <button class="btn warn sm" data-act="exityes">Sì, esci</button><button class="btn sm" data-act="exitno">No</button></div>';}
+  return T('<div class="center"><h2>In attesa dell\'avversario…</h2>')+
+   (S.idx===0?T('<p>Dai questo codice al tuo amico: deve aprire questo stesso link e premere Join.</p><div class="bigcode">')+esc(S.code)+T('</div><div class="row"><button class="btn" data-act="copy">Copia codice</button></div>'):T('<p>Sei dentro la partita ')+esc(S.code)+T('. Si parte tra un attimo.</p>'))+
+   T('<div class="row"><button class="btn" data-act="exit">Annulla e torna al menu</button></div>')+(S.confirmExit?exitBar():'')+'<div class="err">'+esc(S.err)+'</div></div>';}
+function vMsg(){return '<div class="center"><h2>'+esc(S.msg)+T('</h2><div class="row"><button class="btn pri" data-act="menu">Torna al menu</button></div></div>');}
+function exitBar(){return T('<div class="bar bad">Sei sicuro di voler uscire? La partita verrà annullata. <button class="btn warn sm" data-act="exityes">Sì, esci</button><button class="btn sm" data-act="exitno">No</button></div>');}
 function esc(s){return String(s==null?'':s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));}
 function infoH(){
   const h=S.hover;
-  if(!h||!CARDS[h.cid])return '<h3>Effetto carta</h3><div class="meta">Passa il mouse (o tocca) una carta per leggerne l\'effetto.</div>';
+  if(!h||!CARDS[h.cid])return T('<h3>Effetto carta</h3><div class="meta">Passa il mouse (o tocca) una carta per leggerne l\'effetto.</div>');
   const d=CARDS[h.cid];let now='';
-  if(h.pos&&S.g&&S.g.board[h.pos]&&S.g.board[h.pos].id===h.cid)now=' · ora '+cardPts(S.g,h.pos);
-  return '<h3>'+d.n+'</h3><div class="meta"><span class="rl '+d.r+'">'+RAR_LABEL[d.r]+'</span> · Punti base '+d.pt+now+'</div><p>'+d.fx+'</p>';}
+  if(h.pos&&S.g&&S.g.board[h.pos]&&S.g.board[h.pos].id===h.cid)now=T(' · ora ')+cardPts(S.g,h.pos);
+  return '<h3>'+d.n+'</h3><div class="meta"><span class="rl '+d.r+'">'+RAR_LABEL[d.r]+T('</span> · Punti base ')+d.pt+now+'</div><p>'+d.fx+'</p>';}
 function vGame(){
-  const g=S.g;if(!g)return '<p>Caricamento…</p>';
-  const me=S.idx,op=1-me,my=!g.over&&g.turn===me,on=S.solo?'Bot':'Avversario';
+  const g=S.g;if(!g)return T('<p>Caricamento…</p>');
+  const me=S.idx,op=1-me,my=!g.over&&g.turn===me,on=S.solo?'Bot':T('Avversario');
   let hl=[],tg=[],pk=[];
   if(my&&!S.anim&&!g.jav){
     if(g.boom)tg=boomOpts(g);
@@ -1080,10 +1425,10 @@ function vGame(){
     else if(S.ph&&S.ph[pos])inner+=cardH(S.ph[pos].id,{pts:S.ph[pos].pts,mine:S.ph[pos].owner===me,theirs:S.ph[pos].owner!==me,pos});   /* carta che sta per essere distrutta: resta visibile finché l'animazione non la distrugge */
     inner+='<span class="pos">'+pos+'</span>';
     if(c&&c.id==='hopeless')inner+='<span class="bd tr" title="Esploderà all\'inizio del prossimo turno del suo proprietario">💥</span>';
-    for(const i of [0,1])if(g.digs&&g.digs[i]&&g.digs[i].pos===pos)inner+='<span class="bd '+(c?'br':'mid')+'" title="Martin the Digger sta scavando: arriva all\'inizio del prossimo turno di '+(i===me?'chi scava (tu)':'chi scava')+'">⛏️</span>';
-    if(tr)inner+='<span class="bd tl" title="'+(tr.type==='bomb'?'Bomba':tr.type==='spike'?'Spine':'Ragnatela')+'">'+(tr.type==='bomb'?'💣':tr.type==='spike'?'🌵':'🕸️')+'</span>';
+    for(const i of [0,1])if(g.digs&&g.digs[i]&&g.digs[i].pos===pos)inner+='<span class="bd '+(c?'br':'mid')+T('" title="Martin the Digger sta scavando: arriva all\'inizio del prossimo turno di ')+(i===me?T('chi scava (tu)'):T('chi scava'))+'">⛏️</span>';
+    if(tr)inner+='<span class="bd tl" title="'+(tr.type==='bomb'?T('Bomba'):tr.type==='spike'?T('Spine'):T('Ragnatela'))+'">'+(tr.type==='bomb'?'💣':tr.type==='spike'?'🌵':'🕸️')+'</span>';
     if(ic){cls+=' ice';inner+='<span class="bd '+(c?'tr':'mid')+'">❄️<small>⏳'+(ic.until-g.tn+1)+'</small></span>';}
-    if(ps){cls+=' psn';inner+='<span class="bd '+(c?'tl':'mid')+'" title="Veleno">☠️<small>⏳'+(ps.until-g.tn+1)+'</small></span>';}
+    if(ps){cls+=' psn';inner+='<span class="bd '+(c?'tl':'mid')+T('" title="Veleno">☠️<small>⏳')+(ps.until-g.tn+1)+'</small></span>';}
     if(bl){cls+=' blk';inner+='<span class="bd '+(c?'tr':'mid')+'">⛔<small>⏳'+(bl.until-g.tn+1)+'</small></span>';}
     if(hl.includes(pos))cls+=' hl';if(tg.includes(pos))cls+=' tg';if(pk.includes(pos))cls+=' pk';
     return '<div class="'+cls+'" data-act="cell" data-pos="'+pos+'">'+inner+'</div>';};
@@ -1095,92 +1440,92 @@ function vGame(){
     return '<div class="hslot'+(S.sel===id?' sel':'')+(legal?'':' dim')+'" data-act="hand" data-id="'+id+'">'+cardH(id,{mine:true})+'</div>';}).join('');
   let prompt='';
   if(g.jav&&!g.over&&!S.anim){
-    prompt='<div class="prompt"><span>'+(my?'Javelin Thrower: scegli una tua carta da riprendere in mano':on+' sta scegliendo quale carta riprendere (Javelin Thrower)…')+'</span></div>';
+    prompt='<div class="prompt"><span>'+(my?T('Javelin Thrower: scegli una tua carta da riprendere in mano'):on+T(' sta scegliendo quale carta riprendere (Javelin Thrower)…'))+'</span></div>';
   }else if(my&&!S.anim){
-    if(g.boom)prompt='<div class="prompt"><span>Hopeless Boy esplode: scegli la carta avversaria adiacente da colpire (−5)</span></div>';
+    if(g.boom)prompt=T('<div class="prompt"><span>Hopeless Boy esplode: scegli la carta avversaria adiacente da colpire (−5)</span></div>');
     else if(S.pend){
       const sp=S.pend.spec;
       prompt='<div class="prompt"><span>'+esc(sp.label)+(sp.kind==='pos'&&sp.n>1?' ('+S.pend.picked.length+'/'+sp.n+')':'')+'</span>'+
-        (sp.kind==='pos'&&sp.n>1&&S.pend.picked.length===sp.n?'<button class="btn pri sm" data-act="confirm">Conferma</button>':'')+
-        '<button class="btn sm" data-act="cancel">Annulla</button></div>';
-    }else if(S.sel)prompt='<div class="prompt"><span>Passa il mouse sul campo e clicca la casella dove giocare '+CARDS[S.sel].n+(S.sel==='martin'?' (su una carta avversaria scavi: arriva al tuo prossimo turno)':S.sel==='coffee'?' (sostituisce una carta sul campo: torna in mano al proprietario)':'')+'</span><button class="btn sm" data-act="cancel">Annulla</button></div>';
-    else prompt='<div class="prompt"><span>Tocca a te: scegli una carta dalla mano</span></div>';
+        (sp.kind==='pos'&&sp.n>1&&S.pend.picked.length===sp.n?T('<button class="btn pri sm" data-act="confirm">Conferma</button>'):'')+
+        T('<button class="btn sm" data-act="cancel">Annulla</button></div>');
+    }else if(S.sel)prompt=T('<div class="prompt"><span>Passa il mouse sul campo e clicca la casella dove giocare ')+CARDS[S.sel].n+(S.sel==='martin'?T(' (su una carta avversaria scavi: arriva al tuo prossimo turno)'):S.sel==='coffee'?T(' (sostituisce una carta sul campo: torna in mano al proprietario)'):'')+T('</span><button class="btn sm" data-act="cancel">Annulla</button></div>');
+    else prompt=T('<div class="prompt"><span>Tocca a te: scegli una carta dalla mano</span></div>');
   }
   const backs=Array.from({length:g.hands[op].length}).map(()=>'<span class="back"></span>').join('');
   let modal='';
   if(g.jav&&my&&!S.anim&&!g.over){
     const jo=javOpts(g);
     modal='<div class="modal"><div class="box"><h3>Javelin Thrower</h3>'+
-      '<p style="margin:0;color:var(--mute)">'+esc(on)+' ha giocato Javelin Thrower: devi riprendere in mano una tua carta a scelta tra quelle sul campo (torna pulita).</p>'+
+      '<p style="margin:0;color:var(--mute)">'+esc(on)+T(' ha giocato Javelin Thrower: devi riprendere in mano una tua carta a scelta tra quelle sul campo (torna pulita).</p>')+
       '<div class="cards">'+jo.map(q=>'<div class="mini pick" data-act="javpick" data-pos="'+q+'">'+cardH(g.board[q].id,{mine:true,pts:cardPts(g,q),pos:q})+'</div>').join('')+'</div></div></div>';
   }
   if(S.gyView){
     const who=S.gyView.who,choose=S.gyView.choose&&S.pend&&S.pend.spec.kind==='gy';
-    modal='<div class="modal"><div class="box"><h3>'+(who===me?'Il tuo cimitero':'Cimitero '+(S.solo?'del bot':'avversario'))+' ('+g.gy[who].length+')</h3>'+
+    modal='<div class="modal"><div class="box"><h3>'+(who===me?T('Il tuo cimitero'):T('Cimitero ')+(S.solo?T('del bot'):T('avversario')))+' ('+g.gy[who].length+')</h3>'+
       (choose?'<p>'+esc(S.pend.spec.label)+'</p>':'')+
-      '<div class="cards">'+(g.gy[who].length?g.gy[who].map(id=>'<div class="mini'+(choose?' pick':'')+'" '+(choose?'data-act="gypick" data-id="'+id+'"':'')+'>'+cardH(id,{mine:who===me,theirs:who!==me})+'</div>').join(''):'<span style="color:var(--mute)">Vuoto</span>')+'</div>'+
-      '<div class="row"><button class="btn" data-act="'+(choose?'cancel':'gyclose')+'">'+(choose?'Annulla':'Chiudi')+'</button></div></div></div>';
+      '<div class="cards">'+(g.gy[who].length?g.gy[who].map(id=>'<div class="mini'+(choose?' pick':'')+'" '+(choose?'data-act="gypick" data-id="'+id+'"':'')+'>'+cardH(id,{mine:who===me,theirs:who!==me})+'</div>').join(''):T('<span style="color:var(--mute)">Vuoto</span>'))+'</div>'+
+      '<div class="row"><button class="btn" data-act="'+(choose?'cancel':'gyclose')+'">'+(choose?T('Annulla'):T('Chiudi'))+'</button></div></div></div>';
   }
   if(S.peek&&!g.over){
-    modal='<div class="modal"><div class="box"><h3>Mano '+(S.solo?'del bot':'dell\'avversario')+'</h3><div class="cards">'+
-      (S.peek.length?S.peek.map(id=>'<div class="mini">'+cardH(id,{theirs:true})+'</div>').join(''):'<span style="color:var(--mute)">Nessuna carta in mano</span>')+
-      '</div><div class="row"><button class="btn pri" data-act="peekclose">Chiudi</button></div></div></div>';
+    modal=T('<div class="modal"><div class="box"><h3>Mano ')+(S.solo?T('del bot'):T('dell\'avversario'))+'</h3><div class="cards">'+
+      (S.peek.length?S.peek.map(id=>'<div class="mini">'+cardH(id,{theirs:true})+'</div>').join(''):T('<span style="color:var(--mute)">Nessuna carta in mano</span>'))+
+      T('</div><div class="row"><button class="btn pri" data-act="peekclose">Chiudi</button></div></div></div>');
   }
   if(g.over&&!S.endWait){
     const r=g.result,w=r.w;
-    modal='<div class="modal"><div class="box"><div class="big">'+(w===-1?'Pareggio':w===me?'Hai vinto!':'Hai perso')+'</div>'+
-      '<div class="score">Tu <b class="a">'+r.s[me]+'</b> – <b class="b">'+r.s[op]+'</b> '+on+'</div>'+
-      '<p style="color:var(--mute);margin:0">Punteggio finale: gli effetti temporanei ancora attivi non contano.</p>'+
-      (S.solo?'':(S.doc&&S.doc['rm'+me]?'<p style="margin:0">Aspetto che l\'avversario accetti di rigiocare…</p>':S.doc&&S.doc['rm'+op]?'<p style="margin:0">L\'avversario vuole rigiocare!</p>':''))+
-      '<div class="row">'+(S.solo||!(S.doc&&S.doc['rm'+me])?'<button class="btn pri" data-act="rematch">Rigioca</button>':'')+'<button class="btn" data-act="menu">Torna al menu</button></div></div></div>';
+    modal='<div class="modal"><div class="box"><div class="big">'+(w===-1?T('Pareggio'):w===me?T('Hai vinto!'):T('Hai perso'))+'</div>'+
+      T('<div class="score">Tu <b class="a">')+r.s[me]+'</b> – <b class="b">'+r.s[op]+'</b> '+on+'</div>'+
+      T('<p style="color:var(--mute);margin:0">Punteggio finale: gli effetti temporanei ancora attivi non contano.</p>')+
+      (S.solo?'':(S.doc&&S.doc['rm'+me]?T('<p style="margin:0">Aspetto che l\'avversario accetti di rigiocare…</p>'):S.doc&&S.doc['rm'+op]?T('<p style="margin:0">L\'avversario vuole rigiocare!</p>'):''))+
+      '<div class="row">'+(S.solo||!(S.doc&&S.doc['rm'+me])?T('<button class="btn pri" data-act="rematch">Rigioca</button>'):'')+T('<button class="btn" data-act="menu">Torna al menu</button></div></div></div>');
   }
   return '<div class="hd"><b class="t">Luke Carder</b>'+
-    '<span class="score">Tu <b class="a">'+score(g,me)+'</b> – <b class="b">'+score(g,op)+'</b> '+(S.solo?'Bot':'Avv.')+'</span>'+
-    '<span class="turn'+(my?' mine':'')+'">'+(g.over?'Partita finita':my?'Tocca a te':(S.solo?'Turno del bot':'Turno avversario'))+' · turno '+g.tn+'</span><span class="sp"></span>'+
-    '<button class="btn sm" data-act="rules">Regole</button><button class="btn sm" data-act="exit">Esci</button></div>'+
+    T('<span class="score">Tu <b class="a">')+score(g,me)+'</b> – <b class="b">'+score(g,op)+'</b> '+(S.solo?'Bot':T('Avv.'))+'</span>'+
+    '<span class="turn'+(my?' mine':'')+'">'+(g.over?T('Partita finita'):my?T('Tocca a te'):(S.solo?T('Turno del bot'):T('Turno avversario')))+T(' · turno ')+g.tn+'</span><span class="sp"></span>'+
+    T('<button class="btn sm" data-act="rules">Regole</button><button class="btn sm" data-act="exit">Esci</button></div>')+
     (S.confirmExit?exitBar():'')+
-    (S.oppGone&&!g.over?'<div class="bar bad">L\'avversario non risponde da più di un minuto. <button class="btn warn sm" data-act="abort">Annulla partita</button></div>':'')+
-    '<div class="play"><div class="side"><aside id="info">'+infoH()+'</aside><div class="log" id="log"><h3>Log delle mosse</h3>'+
-      ((S.log&&S.log.length)?S.log.map(x=>'<div class="'+(x.h?'lh':'ll')+'">'+esc(x.t)+'</div>').join(''):'<div class="ll">Nessuna mossa ancora.</div>')+'</div></div><section class="table">'+
-    '<div class="opp"><span class="lbl">'+on+' · '+g.hands[op].length+' carte in mano'+(!g.over&&noDraw(g,op)?' · non pesca (Phantom Coral)':'')+'</span>'+backs+'</div>'+
-    '<div class="mid"><div class="gyrow"><button class="gy" data-act="gy" data-who="'+op+'">Cimitero '+(S.solo?'del bot':'avversario')+'<b>'+g.gy[op].length+'</b></button></div>'+
+    (S.oppGone&&!g.over?T('<div class="bar bad">L\'avversario non risponde da più di un minuto. <button class="btn warn sm" data-act="abort">Annulla partita</button></div>'):'')+
+    '<div class="play"><div class="side"><aside id="info">'+infoH()+T('</aside><div class="log" id="log"><h3>Log delle mosse</h3>')+
+      ((S.log&&S.log.length)?S.log.map(x=>'<div class="'+(x.h?'lh':'ll')+'">'+esc(x.t)+'</div>').join(''):T('<div class="ll">Nessuna mossa ancora.</div>'))+'</div></div><section class="table">'+
+    '<div class="opp"><span class="lbl">'+on+' · '+g.hands[op].length+T(' carte in mano')+(!g.over&&noDraw(g,op)?T(' · non pesca (Phantom Coral)'):'')+'</span>'+backs+'</div>'+
+    '<div class="mid"><div class="gyrow"><button class="gy" data-act="gy" data-who="'+op+T('">Cimitero ')+(S.solo?T('del bot'):T('avversario'))+'<b>'+g.gy[op].length+'</b></button></div>'+
     '<div class="boardwrap"><div class="board">'+board+'</div></div>'+
-    '<div class="gyrow"><button class="gy" data-act="gy" data-who="'+me+'">Il tuo cimitero<b>'+g.gy[me].length+'</b></button></div></div>'+
-    prompt+'<div class="handrow"><div class="hand">'+hand+'</div><div class="deck" title="Il tuo mazzo: non puoi vedere le carte dentro"><b>'+g.decks[me].length+'</b>mazzo'+(!g.over&&noDraw(g,me)?'<span style="font-size:9px;text-align:center">non peschi</span>':'')+'</div></div></section></div>'+modal;
+    '<div class="gyrow"><button class="gy" data-act="gy" data-who="'+me+T('">Il tuo cimitero<b>')+g.gy[me].length+'</b></button></div></div>'+
+    prompt+'<div class="handrow"><div class="hand">'+hand+T('</div><div class="deck" title="Il tuo mazzo: non puoi vedere le carte dentro"><b>')+g.decks[me].length+T('</b>mazzo')+(!g.over&&noDraw(g,me)?T('<span style="font-size:9px;text-align:center">non peschi</span>'):'')+'</div></div></section></div>'+modal;
 }
 /* Regole: finestra consultabile da menu e in partita */
 function rulesH(){
-  return '<div class="modal"><div class="box"><h3>Regole</h3>'+
+  return T('<div class="modal"><div class="box"><h3>Regole</h3>')+
    '<div style="font-size:13px;line-height:1.5;display:flex;flex-direction:column;gap:8px">'+
-   '<p style="margin:0"><b>Obiettivo.</b> Alla fine della partita vince chi ha più punti sommando le proprie carte sul campo 3x3.</p>'+
-   '<p style="margin:0"><b>Mazzo.</b> Ognuno ha 9 carte tutte diverse: 1 Legendary, 3 Rare, 5 Common. Si parte con 3 carte in mano e a inizio turno si pesca una carta.</p>'+
-   '<p style="margin:0"><b>Turno.</b> Giochi una carta dalla mano su una casella libera; se ha un effetto lo applichi subito. Un turno in cui non puoi giocare è saltato.</p>'+
-   '<p style="margin:0"><b>Punti.</b> Ogni carta vale i suoi punti base più bonus e malus. Bonus e malus legati a una carta (Lumber Mill, Queen Bee, Carnivorous Plant, King Tower, Tobacco Plant) durano finché quella carta è sul campo. Una carta che scende sotto 0 va al cimitero. Le carte congelate valgono 0.</p>'+
-   '<p style="margin:0"><b>Trappole e stati.</b> Bombe, spine e ragnatele sono trappole e colpiscono solo le carte avversarie, mai le tue. Congelamento e blocco sono stati della casella e valgono per qualunque carta, anche tua.</p>'+
-   '<p style="margin:0"><b>Martin the Digger.</b> Su una carta avversaria scava per due turni; se la casella viene bloccata, fai un\'altra mossa e Martin torna in mano.</p>'+
-   '<p style="margin:0"><b>Fine partita.</b> Quando il campo è pieno o un giocatore ha finito le carte. I colori: bordo verde = tue carte, rosso = avversarie.</p>'+
-   '<p style="margin:0">Il testo di ogni carta è nella sezione Cards o passando il mouse sulla carta.</p>'+
-   '<h3 style="margin:10px 0 0">Glossario</h3><dl style="margin:0;display:grid;gap:6px">'+
-   [['Campo','La griglia 3x3 dove si giocano le carte. La riga 1 è quella in basso.'],
-    ['Mano / Mazzo','La mano sono le carte che puoi giocare; il mazzo è la pila da cui peschi.'],
-    ['Cimitero','Le carte distrutte, scartate o sostituite. Ogni giocatore ha il suo.'],
-    ['Turno','La mossa di un solo giocatore. Un turno completo sono due turni: uno tuo e uno dell\'avversario.'],
-    ['Punti base','I punti scritti sulla carta (livello).'],
-    ['Bonus / Malus','Punti aggiunti o tolti a una carta dagli effetti. Il Napoleon Horse li raddoppia.'],
-    ['Aura','Effetto sempre attivo finché la carta è sul campo, anche sulle carte giocate dopo (King Tower, Tobacco Plant).'],
-    ['Effetto legato','Bonus o malus che dura solo finché la carta che lo ha dato resta sul campo (Lumber Mill, Queen Bee, Carnivorous Plant).'],
-    ['Distrutta','Una carta che scende sotto 0 punti va nel cimitero. A 0 punti resta in campo.'],
-    ['Trappola','Bomba (−4), spine (−2) o ragnatela (−1) messa su una casella vuota: scatta solo su una carta avversaria che vi viene giocata sopra e poi sparisce. Si può disinnescare.'],
-    ['Congelato','Stato di una casella: la carta lì ha 0 punti e nessun effetto, anche se è tua. Dura due turni completi. Il Punk Raider è immune e ottiene +2.'],
-    ['Bloccato','Casella in cui non si può giocare per un turno (Mecha Flower, Don Fanuci). Le Bears Horde bloccano la propria casella per sempre.'],
-    ['Scavare','Giocare Martin the Digger su una carta avversaria: arriva dopo un turno, la carta avversaria va nel suo cimitero.'],
-    ['Sostituire','Giocare Coffee Cup al posto di una carta sul campo, tua o avversaria: la carta sostituita torna nella mano del suo proprietario.'],
-    ['Disinnescare','Rimuovere una trappola avversaria dal campo (Smart Mouse, Wooden Beaver).'],
-    ['Immune','Non subisce un certo effetto (Mutilated Octopus: trappole; Punk Raider: congelamento).'],
-    ['Rarità','Legendary, Rare e Common. Un mazzo ha 1 Legendary, 3 Rare e 5 Common, tutte diverse.'],
-    ['Random / Classic','Random: mazzi casuali. Classic: giochi con il tuo Deck costruito.']
+   T('<p style="margin:0"><b>Obiettivo.</b> Alla fine della partita vince chi ha più punti sommando le proprie carte sul campo 3x3.</p>')+
+   T('<p style="margin:0"><b>Mazzo.</b> Ognuno ha 9 carte tutte diverse: 1 Legendary, 3 Rare, 5 Common. Si parte con 3 carte in mano e a inizio turno si pesca una carta.</p>')+
+   T('<p style="margin:0"><b>Turno.</b> Giochi una carta dalla mano su una casella libera; se ha un effetto lo applichi subito. Un turno in cui non puoi giocare è saltato.</p>')+
+   T('<p style="margin:0"><b>Punti.</b> Ogni carta vale i suoi punti base più bonus e malus. Bonus e malus legati a una carta (Lumber Mill, Queen Bee, Carnivorous Plant, King Tower, Tobacco Plant) durano finché quella carta è sul campo. Una carta che scende sotto 0 va al cimitero. Le carte congelate valgono 0.</p>')+
+   T('<p style="margin:0"><b>Trappole e stati.</b> Bombe, spine e ragnatele sono trappole e colpiscono solo le carte avversarie, mai le tue. Congelamento e blocco sono stati della casella e valgono per qualunque carta, anche tua.</p>')+
+   T('<p style="margin:0"><b>Martin the Digger.</b> Su una carta avversaria scava per due turni; se la casella viene bloccata, fai un\'altra mossa e Martin torna in mano.</p>')+
+   T('<p style="margin:0"><b>Fine partita.</b> Quando il campo è pieno o un giocatore ha finito le carte. I colori: bordo verde = tue carte, rosso = avversarie.</p>')+
+   T('<p style="margin:0">Il testo di ogni carta è nella sezione Cards o passando il mouse sulla carta.</p>')+
+   T('<h3 style="margin:10px 0 0">Glossario</h3><dl style="margin:0;display:grid;gap:6px">')+
+   [[T('Campo'),T('La griglia 3x3 dove si giocano le carte. La riga 1 è quella in basso.')],
+    [T('Mano / Mazzo'),T('La mano sono le carte che puoi giocare; il mazzo è la pila da cui peschi.')],
+    [T('Cimitero'),T('Le carte distrutte, scartate o sostituite. Ogni giocatore ha il suo.')],
+    [T('Turno'),T('La mossa di un solo giocatore. Un turno completo sono due turni: uno tuo e uno dell\'avversario.')],
+    [T('Punti base'),T('I punti scritti sulla carta (livello).')],
+    [T('Bonus / Malus'),T('Punti aggiunti o tolti a una carta dagli effetti. Il Napoleon Horse li raddoppia.')],
+    ['Aura',T('Effetto sempre attivo finché la carta è sul campo, anche sulle carte giocate dopo (King Tower, Tobacco Plant).')],
+    [T('Effetto legato'),T('Bonus o malus che dura solo finché la carta che lo ha dato resta sul campo (Lumber Mill, Queen Bee, Carnivorous Plant).')],
+    [T('Distrutta'),T('Una carta che scende sotto 0 punti va nel cimitero. A 0 punti resta in campo.')],
+    [T('Trappola'),T('Bomba (−4), spine (−2) o ragnatela (−1) messa su una casella vuota: scatta solo su una carta avversaria che vi viene giocata sopra e poi sparisce. Si può disinnescare.')],
+    [T('Congelato'),T('Stato di una casella: la carta lì ha 0 punti e nessun effetto, anche se è tua. Dura due turni completi. Il Punk Raider è immune e ottiene +2.')],
+    [T('Bloccato'),T('Casella in cui non si può giocare per un turno (Mecha Flower, Don Fanuci). Le Bears Horde bloccano la propria casella per sempre.')],
+    [T('Scavare'),T('Giocare Martin the Digger su una carta avversaria: arriva dopo un turno, la carta avversaria va nel suo cimitero.')],
+    [T('Sostituire'),T('Giocare Coffee Cup al posto di una carta sul campo, tua o avversaria: la carta sostituita torna nella mano del suo proprietario.')],
+    [T('Disinnescare'),T('Rimuovere una trappola avversaria dal campo (Smart Mouse, Wooden Beaver).')],
+    [T('Immune'),T('Non subisce un certo effetto (Mutilated Octopus: trappole; Punk Raider: congelamento).')],
+    [T('Rarità'),T('Legendary, Rare e Common. Un mazzo ha 1 Legendary, 3 Rare e 5 Common, tutte diverse.')],
+    ['Random / Classic',T('Random: mazzi casuali. Classic: giochi con il tuo Deck costruito.')]
    ].map(x=>'<div><dt style="font-weight:700;display:inline">'+x[0]+': </dt><dd style="margin:0;display:inline;color:var(--mute)">'+x[1]+'</dd></div>').join('')+'</dl></div>'+
-   '<div class="row"><button class="btn pri" data-act="rulesclose">Chiudi</button></div></div></div>';}
+   T('<div class="row"><button class="btn pri" data-act="rulesclose">Chiudi</button></div></div></div>');}
 function render(){
   let h='';
   if(S.scr==='menu')h=vMenu();else if(S.scr==='lobby')h=vLobby();else if(S.scr==='game')h=vGame();else if(S.scr==='cards')h=vCards();else if(S.scr==='deck')h=vDeck();else h=vMsg();
@@ -1193,38 +1538,38 @@ function render(){
 function cellEl(pos){return pos?document.querySelector('.cell[data-pos="'+pos+'"]'):null;}
 function fx(el,cls){if(!el)return;el.classList.remove(cls);void el.offsetWidth;el.classList.add(cls);setTimeout(()=>el.classList.remove(cls),700);}
 function floatOn(el,txt,cls){if(!el)return;const s=document.createElement('span');s.className='fl '+cls;s.textContent=txt;el.appendChild(s);setTimeout(()=>s.remove(),1000);}
-const who=p=>p===S.idx?'Tu':(S.solo?'Il bot':'Avversario');
+const who=p=>p===S.idx?T('Tu'):(S.solo?T('Il bot'):T('Avversario'));
 /* Log delle mosse, turno per turno (si azzera a ogni nuova partita). */
-function logAdd(t,h){if(!S.log)S.log=[];S.log.push({t,h:!!h});}
+function logAdd(t,h){if(LANG==='en')t=String(t).replace(/^You: (\w+?)s\b/,'You: $1');if(!S.log)S.log=[];S.log.push({t,h:!!h});}
 function logEv(e){
   const cn=id=>CARDS[id]?CARDS[id].n:id;
-  const head=p=>{S.logN=(S.logN||0)+1;logAdd('Turno '+S.logN+' · '+who(p),true);};
+  const head=p=>{S.logN=(S.logN||0)+1;logAdd(T('Turno ')+S.logN+' · '+who(p),true);};
   switch(e.t){
    case 'play':head(e.p);logAdd(cn(e.id)+' in '+e.pos);break;
-   case 'dig':head(e.p);logAdd('Martin the Digger scava in '+e.pos);break;
-   case 'pass':head(e.p);logAdd('Nessuna mossa possibile: passa');break;
+   case 'dig':head(e.p);logAdd(T('Martin the Digger scava in ')+e.pos);break;
+   case 'pass':head(e.p);logAdd(T('Nessuna mossa possibile: passa'));break;
    case 'msg':logAdd((e.pos?e.pos+': ':'')+e.text);break;
-   case 'trap':logAdd((e.k==='bomb'?'Bomba':e.k==='spike'?'Spine':'Ragnatela')+' in '+e.pos+(e.d?' ('+e.d+')':''));break;
-   case 'ball':logAdd('Catapurge colpisce '+e.pos+' (−1)');break;
-   case 'discard':logAdd(who(e.p)+': scarta '+cn(e.id)+' (Young Turtle)');break;
-   case 'destroy':logAdd(cn(e.id)+' in '+e.pos+(e.why==='boom'?' va nel cimitero':e.why==='dig'?' è scavata e va nel cimitero':e.why==='replace'?' è sostituita (Coffee Cup) e torna in mano':' è distrutta'));break;
-   case 'disarm':logAdd('Trappola disinnescata in '+e.pos);break;
-   case 'psn':if(e.tick)logAdd('Veleno in '+e.pos+' (−1)');break;
+   case 'trap':logAdd((e.k==='bomb'?T('Bomba'):e.k==='spike'?T('Spine'):T('Ragnatela'))+' in '+e.pos+(e.d?' ('+e.d+')':''));break;
+   case 'ball':logAdd(T('Catapurge colpisce ')+e.pos+' (−1)');break;
+   case 'discard':logAdd(who(e.p)+T(': scarta ')+cn(e.id)+' (Young Turtle)');break;
+   case 'destroy':logAdd(cn(e.id)+' in '+e.pos+(e.why==='boom'?T(' va nel cimitero'):e.why==='dig'?T(' è scavata e va nel cimitero'):e.why==='replace'?T(' è sostituita (Coffee Cup) e torna in mano'):T(' è distrutta')));break;
+   case 'disarm':logAdd(T('Trappola disinnescata in ')+e.pos);break;
+   case 'psn':if(e.tick)logAdd(T('Veleno in ')+e.pos+' (−1)');break;
    case 'fx':{
      const tg=(e.tg||[]).join(', '),mine=e.p===S.idx,n=cn(e.id);
-     const m={flower:'blocca gli angoli per un turno',
-       smoker:tg?'mette una bomba in '+tg:'mette una bomba',
-       spider:tg?'semina ragnatele in '+tg:'semina ragnatele',
-       cactus:tg?'pianta spine in '+tg:'pianta spine',frog:tg?'avvelena '+tg:'avvelena',
-       sniper:tg?'spara a '+tg+' (−1)':'spara',bull:tg?'punta '+tg:'punta una carta',
-       parasite:tg?'si attacca a '+tg:'si attacca a una carta',taeg:tg?'lancia la trappola su '+tg:'nessuna trappola da lanciare',       snowman:tg?'congela '+tg:'congela',golden:'fa pescare una carta',
-       fanuzzi:tg?'blocca '+tg+' per un turno':'blocca una posizione',
-       lumber:tg?'dà +2 alle carte in '+tg:'nessun bersaglio',
-       icecream:'congela tutte le posizioni adiacenti',muddy:tg?'semina il veleno in '+tg:'semina il veleno',
-       tower:'aura: +2 alle carte alleate adiacenti',tobacco:'aura: −1 alle carte avversarie adiacenti'}[e.id];
-     logAdd('✦ '+n+' ('+e.pos+') '+(m||'si attiva'));break;}
-   case 'nodraw':logAdd(who(e.p)+': non pesca (Phantom Coral)');break;
-   case 'end':logAdd('Fine partita',true);break;
+     const m={flower:T('blocca gli angoli per un turno'),
+       smoker:tg?T('mette una bomba in ')+tg:T('mette una bomba'),
+       spider:tg?T('semina ragnatele in ')+tg:T('semina ragnatele'),
+       cactus:tg?T('pianta spine in ')+tg:T('pianta spine'),frog:tg?T('avvelena ')+tg:T('avvelena'),
+       sniper:tg?T('spara a ')+tg+' (−1)':T('spara'),bull:tg?T('punta ')+tg:T('punta una carta'),
+       parasite:tg?T('si attacca a ')+tg:T('si attacca a una carta'),taeg:tg?T('lancia la trappola su ')+tg:T('nessuna trappola da lanciare'),       snowman:tg?T('congela ')+tg:T('congela'),golden:T('fa pescare una carta'),
+       fanuzzi:tg?T('blocca ')+tg+T(' per un turno'):T('blocca una posizione'),
+       lumber:tg?T('dà +2 alle carte in ')+tg:T('nessun bersaglio'),
+       icecream:T('congela tutte le posizioni adiacenti'),muddy:tg?T('semina il veleno in ')+tg:T('semina il veleno'),
+       tower:T('aura: +2 alle carte alleate adiacenti'),tobacco:T('aura: −1 alle carte avversarie adiacenti')}[e.id];
+     logAdd('✦ '+n+' ('+e.pos+') '+(m||T('si attiva')));break;}
+   case 'nodraw':logAdd(who(e.p)+T(': non pesca (Phantom Coral)'));break;
+   case 'end':logAdd(T('Fine partita'),true);break;
   }
 }
 async function playEv(e){
@@ -1232,7 +1577,7 @@ async function playEv(e){
   const el=cellEl(e.pos);
   switch(e.t){
    case 'play':{
-     banner(who(e.p)+' gioca '+CARDS[e.id].n+' in '+e.pos);
+     banner(who(e.p)+T(' gioca ')+CARDS[e.id].n+' in '+e.pos);
      let el2=el;
      if(e.ph){if(!S.ph)S.ph={};S.ph[e.pos]=e.ph;render();el2=cellEl(e.pos);}
      fx(el2,'pop');await sleep(650);break;}
@@ -1253,25 +1598,25 @@ async function playEv(e){
          {transform:'translate('+x1+'px,'+y1+'px) scale(1)'}],{duration:520,easing:'ease-in-out'});
        an.onfinish=()=>b.remove();setTimeout(()=>b.remove(),700);
      }
-     banner('Catapurge lancia una pallina su '+e.pos);await sleep(540);fx(el,'flash');break;}
-   case 'dig':banner(who(e.p)+' inizia a scavare in '+e.pos+' con Martin the Digger');fx(el,'flash');await sleep(800);break;
-   case 'discard':banner(who(e.p)+(e.p===S.idx?' scarti ':' scarta ')+CARDS[e.id].n+' (Young Turtle)');await sleep(900);break;
-   case 'peek':if(e.p===S.idx){S.peek=e.cards;banner('Guardi la mano dell\'avversario');}else banner(who(e.p)+' guarda la tua mano');await sleep(700);break;
+     banner(T('Catapurge lancia una pallina su ')+e.pos);await sleep(540);fx(el,'flash');break;}
+   case 'dig':banner(who(e.p)+T(' inizia a scavare in ')+e.pos+T(' con Martin the Digger'));fx(el,'flash');await sleep(800);break;
+   case 'discard':banner(who(e.p)+(e.p===S.idx?' scarti ':T(' scarta '))+CARDS[e.id].n+' (Young Turtle)');await sleep(900);break;
+   case 'peek':if(e.p===S.idx){S.peek=e.cards;banner(T('Guardi la mano dell\'avversario'));}else banner(who(e.p)+T(' guarda la tua mano'));await sleep(700);break;
    case 'destroy':{
      /* la carta resta visibile col suo punteggio (anche negativo) per 1,5 secondi, poi svanisce */
      let gh=null;
      if(S.ph&&S.ph[e.pos]){delete S.ph[e.pos];const pc=el&&el.querySelector('.card');if(pc)pc.remove();}   /* il fantasma prende il posto della carta senza scatti */
      if(el){gh=document.createElement('div');gh.className='ghost';gh.innerHTML=cardH(e.id,{mine:e.owner===S.idx,theirs:e.owner!==S.idx,pts:e.v!=null?e.v:0});el.appendChild(gh);}
-     banner(CARDS[e.id].n+(e.why==='boom'?' va nel cimitero':e.why==='replace'?' sta per tornare in mano':' sta per essere distrutta'));
+     banner(CARDS[e.id].n+(e.why==='boom'?T(' va nel cimitero'):e.why==='replace'?T(' sta per tornare in mano'):T(' sta per essere distrutta')));
      await sleep(1500);
      if(gh){gh.classList.add('go');setTimeout(()=>gh.remove(),700);}
-     if(e.why!=='boom')banner(CARDS[e.id].n+(e.why==='replace'?' torna in mano':' è distrutta'));await sleep(680);break;}
-   case 'draw':banner(who(e.p)+' pesca una carta');await sleep(220);break;
-   case 'nodraw':banner(who(e.p)+(e.p===S.idx?' non puoi pescare':' non può pescare')+' (Phantom Coral)');await sleep(700);break;
-   case 'disarm':banner('Trappola disinnescata in '+e.pos);fx(el,'flash');await sleep(600);break;
+     if(e.why!=='boom')banner(CARDS[e.id].n+(e.why==='replace'?T(' torna in mano'):T(' è distrutta')));await sleep(680);break;}
+   case 'draw':banner(who(e.p)+T(' pesca una carta'));await sleep(220);break;
+   case 'nodraw':banner(who(e.p)+(e.p===S.idx?T(' non puoi pescare'):T(' non può pescare'))+' (Phantom Coral)');await sleep(700);break;
+   case 'disarm':banner(T('Trappola disinnescata in ')+e.pos);fx(el,'flash');await sleep(600);break;
    case 'msg':banner(e.text);fx(el,'flash');await sleep(550);break;
-   case 'pass':banner(who(e.p)+' non può giocare: passa il turno');await sleep(900);break;
-   case 'end':banner('Fine partita');await sleep(500);break;
+   case 'pass':banner(who(e.p)+T(' non può giocare: passa il turno'));await sleep(900);break;
+   case 'end':banner(T('Fine partita'));await sleep(500);break;
   }
 }
 /* Bonus/malus: il numero (e il colore) sulla carta cambia solo quando l'animazione lo segnala, non prima. */
@@ -1380,16 +1725,16 @@ function backToMenu(msg){cleanup();if(db===p2pDb)P2P.close();resetLocal();store.
 function genCode(){let s='';for(let i=0;i<5;i++)s+=ALPHA[Math.floor(Math.random()*ALPHA.length)];return s;}
 function watch(code){
   cleanup();S.code=code;ref=db.doc('games/'+code);
-  let first=true;const t=setTimeout(()=>{if(first)toast('Connessione lenta… attendo il server');},10000);
-  S.unsubs.push(ref.onSnapshot(snap=>{first=false;clearTimeout(t);onDoc(snap.exists?snap.data():null);},er=>{S.err='Errore di connessione ('+(er&&er.code)+')';render();}));
+  let first=true;const t=setTimeout(()=>{if(first)toast(T('Connessione lenta… attendo il server'));},10000);
+  S.unsubs.push(ref.onSnapshot(snap=>{first=false;clearTimeout(t);onDoc(snap.exists?snap.data():null);},er=>{S.err=T('Errore di connessione (')+(er&&er.code)+')';render();}));
 }
 function onDoc(d){
-  if(!d){backToMenu('Partita non più disponibile.');return;}
+  if(!d){backToMenu(T('Partita non più disponibile.'));return;}
   S.doc=d;S.idx=d.hostId===PID?0:d.guestId===PID?1:-1;
-  if(S.idx<0){backToMenu('Questa partita non è più tua.');return;}
+  if(S.idx<0){backToMenu(T('Questa partita non è più tua.'));return;}
   if(d.status==='cancelled'){
     const mine=d.by===S.idx;cleanup();store.del('lc_game');
-    if(!mine){S.scr='msg';S.msg=d.reason==='left'?'L\'avversario ha lasciato la partita. Partita annullata.':'Partita annullata.';render();}
+    if(!mine){S.scr='msg';S.msg=d.reason==='left'?T('L\'avversario ha lasciato la partita. Partita annullata.'):T('Partita annullata.');render();}
     return;
   }
   if(d.status==='waiting'){
@@ -1404,7 +1749,7 @@ function onDoc(d){
       if(!S.pingT)startPings();
       render();
       if(d.by===-1){S.endWait=false;clearTimeout(S.endT);S.endT=null;S.log=[];S.logN=0;S.rmGo=false;S.sel=null;S.pend=null;S.mode=null;S.gyView=null;S.peek=null;render();
-        toast('Lancio di moneta: inizia '+(S.g.first===S.idx?'tu':'l\'avversario'));}
+        toast(T('Lancio di moneta: inizia ')+(S.g.first===S.idx?T('tu'):T('l\'avversario')));}
       else if(prev>0&&d.seq===prev+1&&d.by!==S.idx){S.sel=null;S.pend=null;S.mode=null;playEvents(JSON.parse(d.es));}
     }else{
       if(S.scr!=='game'){S.scr='game';render();}
@@ -1416,7 +1761,7 @@ function onDoc(d){
 }
 async function rematch(){
   if(S.solo){startSolo();return;}
-  try{await ref.update({['rm'+S.idx]:true});}catch(e){toast('Richiesta non inviata: riprova.');}
+  try{await ref.update({['rm'+S.idx]:true});}catch(e){toast(T('Richiesta non inviata: riprova.'));}
 }
 async function startGame(seq){
   S.starting=true;if(seq)S.rmGo=true;
@@ -1424,7 +1769,7 @@ async function startGame(seq){
   const d=S.doc||{};
   const cl=d.mode==='classic';
   try{await ref.update({gs:JSON.stringify(newGame(cl?pd(d.hdeck):null,cl?pd(d.gdeck):null)),es:'[]',seq:seq||1,status:'playing',by:-1,rm0:false,rm1:false});}
-  catch(e){S.starting=false;S.rmGo=false;S.err='Impossibile avviare la partita';render();}
+  catch(e){S.starting=false;S.rmGo=false;S.err=T('Impossibile avviare la partita');render();}
 }
 function startPings(){
   const op=1-S.idx;S.oppSeen=Date.now();
@@ -1434,7 +1779,7 @@ function startPings(){
   S.goneT=setInterval(()=>{const gone=S.scr==='game'&&S.g&&!S.g.over&&Date.now()-S.oppSeen>60000;if(gone!==S.oppGone){S.oppGone=gone;if(!S.anim)render();}},5000);
 }
 async function doHost(){
-  if(!db){S.err='Il database non è disponibile in questa vista.';render();return;}
+  if(!db){S.err=T('Il database non è disponibile in questa vista.');render();return;}
   S.err='';
   if(needDeck())return;
   try{
@@ -1443,29 +1788,29 @@ async function doHost(){
     else for(let i=0;i<6;i++){code=genCode();const s=await db.doc('games/'+code).get();if(!s.exists)break;}
     await db.doc('games/'+code).set({code,hostId:PID,guestId:null,status:'waiting',seq:0,created:Date.now(),mode:S.gm,hdeck:S.gm==='classic'?JSON.stringify(myDeck()):null});
     store.set('lc_game',code);S.idx=0;S.scr='lobby';watch(code);render();
-  }catch(e){S.err='Non riesco a creare la partita ('+(e&&e.code||'errore')+'). Controlla la connessione e riprova.';render();}
+  }catch(e){S.err=T('Non riesco a creare la partita (')+(e&&e.code||T('errore'))+T('). Controlla la connessione e riprova.');render();}
 }
 async function doJoin(){
   const code=S.codeIn;
-  if(!db){S.err='Il database non è disponibile in questa vista.';render();return;}
-  if(code.length!==5){S.err='Il codice ha 5 caratteri.';render();return;}
+  if(!db){S.err=T('Il database non è disponibile in questa vista.');render();return;}
+  if(code.length!==5){S.err=T('Il codice ha 5 caratteri.');render();return;}
   if(db===p2pDb){
-    S.err='Connessione…';render();
+    S.err=T('Connessione…');render();
     try{await P2P.join(code);}
-    catch(e){S.err=e.code==='notfound'?'Codice non trovato (o l\'host ha chiuso la pagina).':'Connessione non riuscita ('+(e.code||'errore')+'). Riprova.';render();return;}
+    catch(e){S.err=e.code==='notfound'?T('Codice non trovato (o l\'host ha chiuso la pagina).'):T('Connessione non riuscita (')+(e.code||T('errore'))+T('). Riprova.');render();return;}
   }
   try{
     const s=await db.doc('games/'+code).get();
-    if(!s.exists){S.err='Codice non trovato.';render();return;}
+    if(!s.exists){S.err=T('Codice non trovato.');render();return;}
     const d=s.data();
-    if(d.status==='cancelled'){S.err='Questa partita è stata annullata.';render();return;}
+    if(d.status==='cancelled'){S.err=T('Questa partita è stata annullata.');render();return;}
     if(d.hostId!==PID&&d.guestId!==PID){
-      if(d.guestId){S.err='Stanza già piena.';render();return;}
-      if(d.mode==='classic'&&!validDeck(myDeck())){S.err='Questa partita è Classic: completa prima il tuo Deck (9 carte).';render();return;}
+      if(d.guestId){S.err=T('Stanza già piena.');render();return;}
+      if(d.mode==='classic'&&!validDeck(myDeck())){S.err=T('Questa partita è Classic: completa prima il tuo Deck (9 carte).');render();return;}
       await db.doc('games/'+code).update({guestId:PID,gdeck:d.mode==='classic'?JSON.stringify(myDeck()):null});
     }
     store.set('lc_game',code);S.err='';S.join=false;watch(code);
-  }catch(e){S.err='Non riesco a entrare ('+(e&&e.code||'errore')+'). Riprova.';render();}
+  }catch(e){S.err=T('Non riesco a entrare (')+(e&&e.code||T('errore'))+T('). Riprova.');render();}
 }
 async function leave(){
   const r=ref,idx=S.idx,playing=S.doc&&(S.doc.status==='playing'||S.doc.status==='waiting');
@@ -1481,12 +1826,12 @@ async function submit(move){
   if(S.solo){await playEvents(res.ev);botTurn();return;}
   const w=ref.update({gs:JSON.stringify(res.g),es:JSON.stringify(res.ev),seq,by:S.idx});
   const a=playEvents(res.ev);
-  try{await w;}catch(e){toast('Mossa non inviata: controlla la connessione e ricarica la pagina.');}
+  try{await w;}catch(e){toast(T('Mossa non inviata: controlla la connessione e ricarica la pagina.'));}
   await a;
 }
 
 /* ---------- giocatore singolo (contro il bot) ---------- */
-function needDeck(){if(S.gm==='classic'&&!validDeck(myDeck())){S.err='Per giocare in Classic completa prima il tuo Deck (9 carte).';render();return true;}return false;}
+function needDeck(){if(S.gm==='classic'&&!validDeck(myDeck())){S.err=T('Per giocare in Classic completa prima il tuo Deck (9 carte).');render();return true;}return false;}
 /* Mazzi del bot in Classic: ne sceglie uno a caso tra questi. In Random usa un mazzo casuale. */
 const GEL_DECK=['muddy','whale','parrot','wrestler','snowman','icecream','penguin','flamingo','punk'];   /* Ghiaccio, veleno e resistenza */
 const AURA_DECK=['plant','gargoyle','lumber','bears','flamingo','coffee','napoleon','pope','hopeless'];   /* Forti e tattici */
@@ -1509,17 +1854,17 @@ function startSolo(lvl){
   S.solo=true;S.idx=0;S.code=null;S.err='';S.join=false;const pool=BOT_LEVELS[S.lvl],bd=S.gm==='classic'?pool[Math.floor(Math.random()*pool.length)]:null;BOT_STYLE=bd===GEL_DECK?'gel':bd===AURA_DECK?'aura':null;
   S.g=newGame(S.gm==='classic'?myDeck():null,bd);S.seq=1;S.scr='game';
   render();
-  toast((S.lvl==='easy'?'Facile · ':'Difficile · ')+'Lancio di moneta: inizia '+(S.g.first===0?'tu':'il bot'));
+  toast((S.lvl==='easy'?T('Facile · '):T('Difficile · '))+T('Lancio di moneta: inizia ')+(S.g.first===0?T('tu'):T('il bot')));
   botTurn();
 }
 async function botTurn(){
   if(!S.solo||S.botBusy||!S.g||S.g.over||S.g.turn!==1)return;
-  S.botBusy=true;banner('Il bot sta pensando…');
+  S.botBusy=true;banner(T('Il bot sta pensando…'));
   await sleep(900);
   if(!S.solo||!S.g){S.botBusy=false;unbanner();return;}
   let mv=null;try{mv=botChoose(S.g);}catch(e){}
   unbanner();
-  let res=mv?applyMove(S.g,1,mv):{err:'nessuna mossa'};
+  let res=mv?applyMove(S.g,1,mv):{err:T('nessuna mossa')};
   if(res.err){
     for(const m of (S.g.jav?javOpts(S.g).map(t=>({type:'jav',targets:[t]})):S.g.boom?boomOpts(S.g).map(t=>({type:'boom',targets:[t]})):genMoves(S.g,1))){const r=applyMove(S.g,1,m);if(!r.err){res=r;break;}}
   }
@@ -1577,24 +1922,25 @@ function act(a,el){
    case 'dpickclose':S.pick=null;deckRender();break;
    case 'dset':{const id=el.dataset.id;
      if(S.pick==null)break;
-     if(myDeck().includes(id)){toast('Questa carta è già nel tuo deck');break;}
+     if(myDeck().includes(id)){toast(T('Questa carta è già nel tuo deck'));break;}
      S.slots[S.pick]=id;S.pick=null;saveDeck(S.slots);deckRender();break;}
    case 'peekclose':S.peek=null;render();break;
    case 'joinopen':S.join=true;S.err='';render();{const i=$('codein');if(i)i.focus();}break;
    case 'join':doJoin();break;
-   case 'copy':{const c=S.code;let ok=false;try{navigator.clipboard.writeText(c).then(()=>toast('Codice copiato: '+c),()=>toast('Codice: '+c));ok=true;}catch(e){}if(!ok)toast('Codice: '+c);break;}
+   case 'copy':{const c=S.code;let ok=false;try{navigator.clipboard.writeText(c).then(()=>toast(T('Codice copiato: ')+c),()=>toast(T('Codice: ')+c));ok=true;}catch(e){}if(!ok)toast(T('Codice: ')+c);break;}
    case 'exit':S.confirmExit=true;render();break;
    case 'exitno':S.confirmExit=false;render();break;
    case 'exityes':leave();break;
    case 'abort':leave();break;
+   case 'lang':try{localStorage.setItem('lc_lang',LANG==='en'?'it':'en');}catch(e){}location.reload();break;
    case 'menu':if(S.scr==='game'&&!S.solo&&ref)leave();else backToMenu();break;
    case 'hand':{
      const id=el.dataset.id;setInfo(id,null);
      if(!myTurn()||S.pend)return;
-     if(S.g.jav){toast('Prima scegli la carta da riprendere (Javelin Thrower)');return;}
-     if(S.g.boom){toast('Prima scegli il bersaglio di Hopeless Boy');return;}
+     if(S.g.jav){toast(T('Prima scegli la carta da riprendere (Javelin Thrower)'));return;}
+     if(S.g.boom){toast(T('Prima scegli il bersaglio di Hopeless Boy'));return;}
      if(S.sel===id){S.sel=null;render();return;}
-     if(!legalPos(S.g,S.idx,id).length){toast('Nessuna posizione valida per questa carta');return;}
+     if(!legalPos(S.g,S.idx,id).length){toast(T('Nessuna posizione valida per questa carta'));return;}
      S.sel=id;S.mode=null;render();break;}
    case 'cell':onCell(el.dataset.pos);break;
    case 'cancel':S.sel=null;S.pend=null;S.mode=null;S.gyView=null;render();break;
@@ -1661,7 +2007,7 @@ async function boot(){
     })};
     try{await db.doc('ping/x').get();}catch(e){db=null;}
   }
-  if(!db){S.err='Database non disponibile: apri la pagina dal link dell\'artefatto, da loggato.';render();return;}
+  if(!db){S.err=T('Database non disponibile: apri la pagina dal link dell\'artefatto, da loggato.');render();return;}
   const saved=store.get('lc_game');
   if(saved){
     try{const s=await db.doc('games/'+saved).get();
