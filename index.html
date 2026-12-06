@@ -226,6 +226,7 @@ h1 .accent{color:var(--accent)}
   font-weight:bold;
   margin-top:6px;
 }
+.dl-gate{margin-top:6px}.dl-row{display:flex;gap:6px;margin-top:4px}.dl-row input{flex:1;min-width:0;padding:5px 8px;font:inherit;font-size:12px;background:transparent;color:inherit;border:1px solid var(--fg-dim);border-radius:4px;text-transform:uppercase}.dl-row button{font:inherit;font-size:12px;font-weight:bold;padding:5px 10px;cursor:pointer;background:transparent;color:var(--accent2);border:1px solid var(--accent2);border-radius:4px}.dl-msg{font-size:12px;margin-top:4px;color:var(--fg-dim);min-height:1em}
 .cab.placeholder .cab-cta{color:var(--fg-dim); font-weight:normal;}
 
 .section-title{
@@ -326,7 +327,11 @@ footer{
       <div class="cab-details" hidden>
         <div class="cab-desc">Crew a burger bus through a zombie-filled Milan with up to three friends. Host a game, share the room code, deliver burgers and survive the horde.</div>
         <a class="cab-cta" href="bu-bus/">Play in your browser →</a>
-        <a class="cab-cta" href="https://github.com/giovannialtamore00-create/bu-bus-the-game/releases/latest">Download for Windows (needs the access code) →</a>
+        <form class="dl-gate" id="bubus-dl" autocomplete="off">
+          <label class="cab-cta" for="bubus-code">Download for Windows: type the access code first</label>
+          <div class="dl-row"><input id="bubus-code" type="text" placeholder="Access code" autocapitalize="characters" spellcheck="false"><button type="submit">Download →</button></div>
+          <div class="dl-msg" id="bubus-msg" role="status"></div>
+        </form>
       </div>
     </div>
 
@@ -642,6 +647,16 @@ footer{
   </footer>
 </div>
 <script>
+// BU BUS Windows download: the access code is asked first; only a hash of it is on the page. A light lock, like the app's own code screen.
+document.getElementById('bubus-dl').addEventListener('submit', async (e) => {
+  e.preventDefault();
+  const msg = document.getElementById('bubus-msg');
+  const code = document.getElementById('bubus-code').value.trim().toUpperCase();
+  const h = Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(code)))).map((b) => b.toString(16).padStart(2, '0')).join('');
+  if (h === '0EA4C0F3C81547A19B9C1495DE61832208DD4C6435DE418378ABA8B5991957F5'.toLowerCase()) { msg.textContent = 'Code accepted. Opening the download page...'; location.href = 'https://github.com/giovannialtamore00-create/bu-bus-the-game/releases/latest'; }
+  else msg.textContent = 'Wrong code. Ask the BU BUS crew for it.';
+});
+
 document.addEventListener('click', e => {
   const btn = e.target.closest('.cab-toggle');
   if (!btn) return;
