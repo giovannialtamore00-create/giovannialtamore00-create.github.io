@@ -186,6 +186,8 @@ h1 .accent{color:var(--accent)}
 }
 .cab-toggle:hover, .cab-toggle:focus-visible{color:var(--fg); border-color:var(--accent2); outline:none;}
 .cab-toggle[aria-expanded="true"]{transform:rotate(180deg);}
+.cab-toggle.dl{width:auto;padding:0 10px;white-space:nowrap;font-weight:bold;color:var(--accent2);border-color:var(--accent2);}
+.cab-toggle.dl[aria-expanded="true"]{transform:none;}
 .cab-details{
   padding:0 16px 18px;
   display:flex;
@@ -316,7 +318,7 @@ footer{
       <a href="bu-bus/" aria-label="Play BU BUS in your browser"><div class="screen bubus"><img src="bu-bus-logo.svg" alt="BU BUS logo"></div></a>
       <div class="cab-head">
         <a class="cab-title" href="bu-bus/">BU BUS</a>
-        <button class="cab-toggle" type="button" aria-expanded="false" aria-label="Show details">▾</button>
+        <button class="cab-toggle dl" type="button" aria-expanded="false" aria-label="Download for Windows: show the download box">⬇ Download</button>
       </div>
       <div class="cab-tags">
         <span class="tag">Work in progress</span>
@@ -663,7 +665,7 @@ document.addEventListener('click', e => {
   const details = btn.closest('.cab').querySelector('.cab-details');
   const open = btn.getAttribute('aria-expanded') !== 'true';
   btn.setAttribute('aria-expanded', open);
-  btn.setAttribute('aria-label', open ? 'Hide details' : 'Show details');
+  if (!btn.classList.contains('dl')) btn.setAttribute('aria-label', open ? 'Hide details' : 'Show details');
   details.hidden = !open;
 });
 </script>
