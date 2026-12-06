@@ -1,0 +1,75 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>BU BUS: download for Windows</title>
+<style>
+:root{--bg:#121318;--panel:#1c1e26;--edge:#2a2d38;--fg:#eceef2;--dim:#9aa0b4;--accent:#ff5d5d;--warn:#ffcc4d}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--fg);font-family:'Space Mono','Courier New',monospace;line-height:1.6;padding:24px 16px}
+main{max-width:680px;margin:0 auto}
+h1{font-family:'Press Start 2P','Courier New',monospace;font-size:20px;line-height:1.5;margin:0 0 8px}
+h2{font-size:16px;margin:28px 0 8px}
+p{color:var(--dim);margin:6px 0}
+.btn{display:inline-block;margin:16px 0;padding:14px 22px;background:var(--accent);color:#111;font-weight:700;text-decoration:none;border-radius:6px}
+.warn{background:#2a2412;border:2px solid var(--warn);border-radius:8px;padding:14px 16px;margin:20px 0}
+.warn b{color:var(--warn)}
+.warn p{color:var(--fg)}
+ol{padding-left:22px}
+li{margin:8px 0}
+li b,code{color:var(--fg)}
+code{background:var(--panel);border:1px solid var(--edge);padding:1px 6px;border-radius:4px}
+a{color:var(--accent)}
+.small{font-size:13px}
+</style>
+</head>
+<body>
+<main>
+<h1>BU BUS<br>for Windows</h1>
+<p>Code accepted. Download the installer, then follow the steps below.</p>
+<a class="btn" id="dl" href="https://github.com/giovannialtamore00-create/bu-bus-the-game/releases/latest">⬇ Download the installer</a>
+<p class="small" id="dlinfo">If the button opens a GitHub page, click the file ending in <code>.exe</code> under "Assets".</p>
+
+<div class="warn" role="alert">
+<p><b>⚠ Smart App Control warning.</b> Windows 11 may block the installer, because the app is not signed with a paid certificate. The game is safe; Windows just doesn't know it yet.</p>
+<p>If you see <b>"Smart App Control blocked part of this app"</b>, you cannot click through it. Turn it off first (below), then run the installer again.</p>
+</div>
+
+<h2>Install</h2>
+<ol>
+<li>Click <b>Download the installer</b>. The file is about 250 MB and is called <code>BU-BUS-Setup-….exe</code>.</li>
+<li>If your browser says the file "isn't commonly downloaded", open the download menu, choose <b>Keep</b>, then <b>Keep anyway</b>.</li>
+<li>Double-click the file. If a blue <b>"Windows protected your PC"</b> box shows up, click <b>More info</b>, then <b>Run anyway</b>.</li>
+<li>Wait for the install to finish. BU BUS starts by itself and adds a shortcut to your desktop.</li>
+<li>The first time, type the access code you used on the website. You only do this once.</li>
+<li>Play. The app updates itself when a new version is out.</li>
+</ol>
+
+<h2>If Windows blocks it (Smart App Control)</h2>
+<ol>
+<li>Open <b>Start</b> and type <code>Smart App Control</code>, then open <b>App &amp; browser control</b>.</li>
+<li>Click <b>Smart App Control settings</b>.</li>
+<li>Choose <b>Off</b>.</li>
+<li>Run the BU BUS installer again.</li>
+</ol>
+<p class="small">Smart App Control can only be turned back on by reinstalling Windows. If you'd rather not turn it off, play in your browser instead: <a href="bu-bus/">BU BUS in the browser</a>.</p>
+
+<h2>Other problems</h2>
+<p>Antivirus deletes the file: allow it in the antivirus, or download it again. Still stuck: ask the BU BUS crew.</p>
+<p class="small"><a href="./">← Back to Platypus</a></p>
+</main>
+<script>
+// Point the button straight at the newest installer; if GitHub can't be reached it stays on the releases page.
+fetch('https://api.github.com/repos/giovannialtamore00-create/bu-bus-the-game/releases/latest')
+  .then((r) => r.json())
+  .then((rel) => {
+    const a = (rel.assets || []).find((x) => /\.exe$/i.test(x.name));
+    if (!a) return;
+    document.getElementById('dl').href = a.browser_download_url;
+    document.getElementById('dlinfo').textContent = a.name + ' (' + Math.round(a.size / 1048576) + ' MB), version ' + rel.tag_name;
+  })
+  .catch(() => {});
+</script>
+</body>
+</html>

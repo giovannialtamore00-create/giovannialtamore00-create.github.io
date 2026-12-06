@@ -655,7 +655,7 @@ document.getElementById('bubus-dl').addEventListener('submit', async (e) => {
   const msg = document.getElementById('bubus-msg');
   const code = document.getElementById('bubus-code').value.trim().toUpperCase();
   const h = Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(code)))).map((b) => b.toString(16).padStart(2, '0')).join('');
-  if (h === '0EA4C0F3C81547A19B9C1495DE61832208DD4C6435DE418378ABA8B5991957F5'.toLowerCase()) { msg.textContent = 'Code accepted. Opening the download page...'; location.href = 'https://github.com/giovannialtamore00-create/bu-bus-the-game/releases/latest'; }
+  if (h === '0EA4C0F3C81547A19B9C1495DE61832208DD4C6435DE418378ABA8B5991957F5'.toLowerCase()) { msg.textContent = 'Code accepted. Opening the download page...'; location.href = 'bu-bus-download.html'; }
   else msg.textContent = 'Wrong code. Ask the BU BUS crew for it.';
 });
 
