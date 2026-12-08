@@ -557,8 +557,8 @@ const EN={
 function T(s){return LANG==='en'&&Object.prototype.hasOwnProperty.call(EN,s)?EN[s]:s;}
 
 
-/* Versione mostrata nel menu: 0.2 -> 0.3 -> ... -> 0.100 (si alza di 1 dopo ogni modifica al codice). Ultima: 0.47 = Giocatore singolo con Facile/Difficile e 2 mazzi bot nuovi; 0.46 = 10 nuove carte (Set 3) e trappola Spine −2; prima, 0.45 = tabella posizioni aggiornata con 3500 partite; i bot imparano dagli ultimi tornei. */
-const VERSION='0.47';
+/* Versione mostrata nel menu: 0.2 -> 0.3 -> ... -> 0.100 (si alza di 1 dopo ogni modifica al codice). Ultima: 0.48 = Host funziona anche la seconda volta, gli errori di rete mostrano il motivo; 0.47 = Giocatore singolo con Facile/Difficile e 2 mazzi bot nuovi; 0.46 = 10 nuove carte (Set 3) e trappola Spine −2; prima, 0.45 = tabella posizioni aggiornata con 3500 partite; i bot imparano dagli ultimi tornei. */
+const VERSION='0.48';
 /* ================= CARTE (dati) ================= */
 const CARDS={
  panda:{n:'Hungry Panda',pt:4,fx:T('Può essere posizionata solo adiacente a una tua carta.')},
@@ -1659,11 +1659,11 @@ async function playEvents(evs){
    L'host tiene la partita nel suo browser; l'amico si collega direttamente con il codice.
    Stessa interfaccia del vecchio database (doc().get/set/update/onSnapshot), così il resto del gioco non cambia. */
 const P2P_PREFIX='lukecarder-platypus-';
-const P2P={peer:null,role:null,docs:{},subs:{},conns:[],host:null,pend:{},rid:0,
+const P2P={peer:null,role:null,docs:{},subs:{},conns:[],hostConn:null,pend:{},rid:0,
   snap(p){const v=this.docs[p];return {exists:!!v,data:()=>v?JSON.parse(JSON.stringify(v)):undefined};},
   emit(p){const s=this.snap(p);(this.subs[p]||[]).slice().forEach(cb=>setTimeout(()=>{if((this.subs[p]||[]).includes(cb))cb(s);},0));},
-  reset(){try{this.peer&&this.peer.destroy();}catch(e){}this.peer=null;this.role=null;this.docs={};this.conns=[];this.host=null;this.pend={};},
-  close(){const p=this.peer;this.peer=null;this.role=null;this.docs={};this.conns=[];this.host=null;this.pend={};setTimeout(()=>{try{p&&p.destroy();}catch(e){}},800);},
+  reset(){try{this.peer&&this.peer.destroy();}catch(e){}this.peer=null;this.role=null;this.docs={};this.conns=[];this.hostConn=null;this.pend={};},
+  close(){const p=this.peer;this.peer=null;this.role=null;this.docs={};this.conns=[];this.hostConn=null;this.pend={};setTimeout(()=>{try{p&&p.destroy();}catch(e){}},800);},
   write(p,m,d){
     if(m==='update'){if(!this.docs[p])return 'not-found';this.docs[p]=Object.assign({},this.docs[p],d);}
     else this.docs[p]=Object.assign({},d);
@@ -1673,9 +1673,9 @@ const P2P={peer:null,role:null,docs:{},subs:{},conns:[],host:null,pend:{},rid:0,
   },
   req(p,m,d){
     if(this.role==='guest'){
-      if(!this.host||!this.host.open)return Promise.reject({code:'offline'});
+      if(!this.hostConn||!this.hostConn.open)return Promise.reject({code:'offline'});
       const id=++this.rid;
-      return new Promise((res,rej)=>{this.pend[id]={res,rej};this.host.send({t:'w',id,p,m,d});
+      return new Promise((res,rej)=>{this.pend[id]={res,rej};this.hostConn.send({t:'w',id,p,m,d});
         setTimeout(()=>{if(this.pend[id]){delete this.pend[id];rej({code:'timeout'});}},10000);});
     }
     const e=this.write(p,m,d);return e?Promise.reject({code:e}):Promise.resolve();
@@ -1683,7 +1683,7 @@ const P2P={peer:null,role:null,docs:{},subs:{},conns:[],host:null,pend:{},rid:0,
   host(code){this.reset();return new Promise((res,rej)=>{
     const p=new Peer(P2P_PREFIX+code);this.peer=p;let ok=false;
     p.on('open',()=>{ok=true;this.role='host';res();});
-    p.on('error',e=>{if(!ok){try{p.destroy();}catch(x){}if(this.peer===p)this.peer=null;rej({code:e.type});}});
+    p.on('error',e=>{if(!ok){try{p.destroy();}catch(x){}if(this.peer===p)this.peer=null;rej({code:e.type,msg:e.message});}});
     p.on('disconnected',()=>{if(this.peer===p&&!p.destroyed){try{p.reconnect();}catch(e){}}});
     p.on('connection',c=>{
       c.on('open',()=>{if(this.peer!==p)return;this.conns.push(c);c.send({t:'dump',docs:this.docs});});
@@ -1695,16 +1695,16 @@ const P2P={peer:null,role:null,docs:{},subs:{},conns:[],host:null,pend:{},rid:0,
     const p=new Peer();this.peer=p;let done=false;
     const fail=e=>{if(done)return;done=true;clearTimeout(to);try{p.destroy();}catch(x){}if(this.peer===p)this.peer=null;rej(e);};
     const to=setTimeout(()=>fail({code:'timeout'}),15000);
-    p.on('error',e=>fail({code:e.type==='peer-unavailable'?'notfound':e.type}));
+    p.on('error',e=>fail({code:e.type==='peer-unavailable'?'notfound':e.type,msg:e.message}));
     p.on('open',()=>{
-      const c=p.connect(P2P_PREFIX+code,{reliable:true});this.host=c;
+      const c=p.connect(P2P_PREFIX+code,{reliable:true});this.hostConn=c;
       c.on('data',m=>{
         if(this.peer!==p||!m)return;
         if(m.t==='dump'){this.docs=m.docs||{};Object.keys(this.subs).forEach(k=>this.emit(k));if(!done){done=true;clearTimeout(to);this.role='guest';res();}}
         else if(m.t==='doc'){if(m.data==null)delete this.docs[m.p];else this.docs[m.p]=m.data;this.emit(m.p);}
         else if(m.t==='ack'){const q=this.pend[m.id];if(q){delete this.pend[m.id];m.err?q.rej({code:m.err}):q.res();}}
       });
-      c.on('close',()=>{if(this.host===c)this.host=null;});
+      c.on('close',()=>{if(this.hostConn===c)this.hostConn=null;});
     });
   });}
 };
@@ -1788,7 +1788,14 @@ async function doHost(){
     else for(let i=0;i<6;i++){code=genCode();const s=await db.doc('games/'+code).get();if(!s.exists)break;}
     await db.doc('games/'+code).set({code,hostId:PID,guestId:null,status:'waiting',seq:0,created:Date.now(),mode:S.gm,hdeck:S.gm==='classic'?JSON.stringify(myDeck()):null});
     store.set('lc_game',code);S.idx=0;S.scr='lobby';watch(code);render();
-  }catch(e){S.err=T('Non riesco a creare la partita (')+(e&&e.code||T('errore'))+T('). Controlla la connessione e riprova.');render();}
+  }catch(e){S.err=T('Non riesco a creare la partita (')+errWhy(e)+T('). Controlla la connessione e riprova.');render();}
+}
+/* Motivo leggibile di un errore: codice + messaggio, così sul telefono si vede cosa è andato storto */
+function errWhy(e){
+  if(!e)return T('errore');
+  const code=e.code!=null&&e.code!==''?String(e.code):(e.name||''),msg=e.msg||e.message||'';
+  const s=code&&msg&&msg!==code?code+': '+msg:(code||msg||String(e));
+  return s.slice(0,160);
 }
 async function doJoin(){
   const code=S.codeIn;
@@ -1797,7 +1804,7 @@ async function doJoin(){
   if(db===p2pDb){
     S.err=T('Connessione…');render();
     try{await P2P.join(code);}
-    catch(e){S.err=e.code==='notfound'?T('Codice non trovato (o l\'host ha chiuso la pagina).'):T('Connessione non riuscita (')+(e.code||T('errore'))+T('). Riprova.');render();return;}
+    catch(e){S.err=e.code==='notfound'?T('Codice non trovato (o l\'host ha chiuso la pagina).'):T('Connessione non riuscita (')+errWhy(e)+T('). Riprova.');render();return;}
   }
   try{
     const s=await db.doc('games/'+code).get();
