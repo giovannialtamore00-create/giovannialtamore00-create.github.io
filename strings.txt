@@ -1,0 +1,276 @@
+Può essere posizionata solo adiacente a una tua carta.
+Blocca gli angoli per un turno: nessuno può piazzarvi carte.
+Scava: può essere posizionato al posto di una carta avversaria. Scavare richiede due turni: la carta resta in attesa e arriva sul campo all\'inizio del tuo turno successivo (quel turno non giochi altre carte); la carta avversaria va nel suo cimitero solo allora. Se la casella è bloccata, Martin è bloccato: fai un\'altra mossa e poi torna in mano. Su una casella vuota si gioca normalmente.
+Quando posizionata, mangia 2 punti a una carta avversaria adiacente a scelta: la carta perde 2 punti finché la Plant è in campo e la Plant li guadagna (anche se la carta viene distrutta).
+Le tue carte adiacenti ottengono +2 punti.
+Raddoppia i bonus e i malus che ottiene.
+Quando entra, mette una bomba in uno spazio vuoto adiacente a scelta. Una carta avversaria giocata sulla bomba la fa innescare e subisce −4 (le trappole non scattano sulle tue carte).
+Congela due spazi adiacenti a scelta per due turni completi (due tuoi e due dell\'avversario). Il congelamento è uno stato, non una trappola: le carte lì (anche le tue) hanno 0 punti e nessun effetto.
+Una carta avversaria sul campo, scelta a caso, ha −2 punti finché la Queen Bee è in campo.
+Quando entra, posiziona ragnatele in tutti gli spazi vuoti adiacenti. Ogni carta avversaria giocata su una ragnatela subisce −1 (le ragnatele restano finché non scattano).
+Pesca una carta.
+Riprendi in mano una carta dal tuo cimitero.
+Resta in campo per un turno. All\'inizio del tuo turno successivo esplode: infligge 5 danni a una carta avversaria adiacente a scelta e va nel cimitero (una sola volta).
+Blocca per sempre la posizione in cui viene giocata: non si può scavare né sostituire.
+Blocca per un turno una posizione adiacente a scelta.
+Subisce i malus di punti al posto delle tue carte adiacenti (bombe, ragnatele, veleno, effetti di carte). Non vale per le aure e i legami.
+Immune al congelamento: se la sua casella è congelata, invece di perdere i punti ottiene +2.
+Non può essere posizionata negli angoli. Dopo essere stata congelata, quando finisce l\'effetto del congelamento, subisce un −2 permanente.
+Alla fine di ogni turno (di chiunque), un secondo dopo la mossa, lancia una pallina contro una tua avversaria a caso: −1 punto.
+Quando entra, sceglie a caso una carta dalla mano dell\'avversario e gliela fa scartare (va nel suo cimitero).
+L\'avversario non può pescare per due turni.
+Disinnesca una trappola avversaria adiacente a caso.
+Disinnesca una trappola avversaria a scelta sul campo.
+Scegli tu una carta avversaria sul campo: torna nella mano del suo proprietario (pulita).
+Finché è in campo, le carte avversarie adiacenti hanno −1 punto (anche quelle giocate dopo di lei).
+Scegli due tue carte sul campo (non lei stessa): ottengono +2 punti finché la Lumber Mill è in campo.
+Ottiene +2 punti finché si trova nella riga 1.
+Sostituisce una carta sul campo, tua o avversaria (la carta sostituita torna nella mano del suo proprietario): non può essere giocata in spazi vuoti.
+Dopo due turni dell\'avversario, all\'inizio del tuo turno si evolve in Demonic Dog (5 punti). Se viene distrutta prima non si evolve; se muore il Dog, va nel cimitero come Demonic Puppy.
+Evoluzione di Demonic Puppy.
+Se giocata su una tua trappola, puoi lanciare quella trappola su una carta avversaria a scelta e farla scattare.
+Quando entra, posiziona due spine in due spazi vuoti a scelta. Una carta avversaria giocata su una spina subisce −2.
+Quando entra, semina il veleno su una posizione a scelta (anche occupata): −1 alla fine di ogni turno (di chiunque) alle carte su quella posizione, per 2 turni completi. Il malus resta anche dopo la fine del veleno.
+Dopo due turni interi dalla sua entrata in campo, lei e le tue carte adiacenti ottengono +1.
+Quando entra, scegli una carta avversaria adiacente: dopo un turno dell\'avversario, all\'inizio del tuo turno infligge −3 a quella carta e, se la distrugge, prende il suo posto.
+Quando entra, infligge −1 a una carta avversaria a scelta.
+Quando entra, scegli una carta avversaria adiacente: dopo ogni turno (di chiunque) le ruba 1 punto, finché una delle due carte non viene distrutta.
+Finché è in campo, tutte le tue altre carte ottengono +1.
+La prima carta giocata dall\'avversario in una posizione adiacente allo Sticky Caterpilar non può attivare il suo effetto.
+Ottiene +3 punti se posizionato al centro del campo (B2).
+Alla fine di ogni tuo turno congela per un turno intero (il tuo e quello dell\'avversario) una posizione adiacente a caso (quelle già congelate sono escluse).
+Quando viene giocata, scegli una carta avversaria adiacente: copia il suo livello originale (punti base) e lo somma al proprio. Una volta sola.
+Non subisce malus di punti dagli effetti delle carte. Non è immune alle trappole né agli effetti di stato (congelamento, veleno).
+Resta in campo per un turno. All\'inizio del tuo turno successivo esplode: −3 punti a tutte le carte adiacenti, comprese le tue, e va nel cimitero.
+Congela tutte le posizioni adiacenti per due turni completi (due tuoi e due dell\'avversario). Il congelamento è uno stato: le carte lì (anche le tue) hanno 0 punti e nessun effetto.
+Sposta una carta a scelta (tua o avversaria) in un\'altra posizione vuota a scelta. Se c\'è una trappola, scatta; può finire su posizioni con stati attivi, non su posizioni bloccate.
+Quando entra in campo infligge −1 a tutte le carte avversarie adiacenti.
+Quando viene giocata, scegli una carta adiacente: finché il Wall è in campo e la carta resta lì, è protetta da malus ed effetti di stato (congelamento, veleno).
+Semina il veleno su due posizioni adiacenti a scelta (anche occupate): −1 alla fine di ogni turno (di chiunque) alle carte su quelle posizioni, per 3 turni completi. Il malus resta anche dopo la fine del veleno.
+Immune agli effetti di stato (congelamento, veleno).
+Dancer Whale: −2 (fine congelamento)
+Mutilated Octopus è immune alla trappola
+Scegli la carta avversaria adiacente da cui rubare 2 punti
+Carnivorous Plant mangia 2 punti
+Scegli lo spazio vuoto adiacente per la bomba
+Scegli due spazi adiacenti da congelare
+Young Turtle: l\'avversario non ha carte in mano
+Scegli due spazi vuoti per le spine
+Scegli la posizione da avvelenare
+Scegli la carta avversaria da colpire (−1)
+Scegli la carta avversaria adiacente da caricare
+Crazy Bull punta questa carta
+Scegli la carta avversaria adiacente a cui rubare punti
+Annoying Parasite si attacca a questa carta
+Scegli la carta avversaria su cui lanciare la trappola
+Machine Gun Taeg lancia la trappola
+Scegli una carta dal tuo cimitero
+ dal cimitero
+Scegli la posizione adiacente da bloccare
+Phantom Coral: l\'avversario non pescherà per due turni
+Scegli la trappola avversaria da disinnescare
+Scegli la carta avversaria da far tornare in mano
+Scegli due tue carte (+2 ciascuna)
+Scegli la carta avversaria adiacente di cui copiare il livello
+Yellow Parrot copia il livello di 
+Scegli la carta adiacente da proteggere
+Scegli due posizioni adiacenti da avvelenare
+Scegli la carta da spostare e la posizione vuota di arrivo
+ da 
+ torna in mano
+Hopeless Boy esplode!
+Martin the Digger è stato bloccato! Fai un\'altra mossa, poi torna in mano
+Atomic Bomb esplode!
+Crazy Bull prende il suo posto
+La partita è finita
+Non è il tuo turno
+Scegli prima la carta da riprendere in mano (Javelin Thrower)
+Nessuna scelta da fare
+Scelta non valida
+Scegli prima il bersaglio di Hopeless Boy
+Nessuna esplosione da risolvere
+Bersaglio non valido
+Carta non in mano
+Posizione non valida
+Sticky Caterpilar: l\'effetto di 
+ non si attiva
+<div class="center"><h1>Luke Carder</h1><p>Gioco di carte 3x3 per due. Una partita, 1 contro 1.</p>
+<div class="bar bad">Con questo accesso non puoi giocare: serve il permesso di Contributor sull\'artefatto.</div>
+<div class="menucol"><p style="margin:0;text-align:center">Scegli la difficoltà del bot</p><button class="btn pri" data-act="solo-easy">Facile</button><button class="btn" data-act="solo-hard">Difficile</button><button class="btn" data-act="solo-back">Indietro</button></div>
+<div class="menucol"><button class="btn pri" data-act="host">Host</button><button class="btn" data-act="joinopen">Join</button><button class="btn" data-act="solo">Giocatore singolo</button><button class="btn" data-act="deck">Deck</button><button class="btn" data-act="cards">Cards</button><button class="btn" data-act="rules">Regole</button></div>
+Giochi con il tuo Deck.
+Per giocare completa prima il tuo Deck (9 carte).
+<div class="row"><input id="codein" class="code" maxlength="5" placeholder="CODICE" autocomplete="off" autocapitalize="characters" aria-label="Codice partita"><button class="btn pri" data-act="join">Entra</button></div>
+">Rimuovi</button>
+">Scegli una carta 
+</b><span class="sp"></span><button class="btn sm" data-act="dpickclose">Chiudi</button></div>
+<div class="wide"><div class="row"><h2>Deck</h2><span class="sp"></span><button class="btn pri" data-act="menu">Torna al menu</button></div>
+<p style="color:var(--mute);margin:0">9 carte tutte diverse: 1 Legendary, 3 Rare, 5 Common. Tocca uno spazio vuoto per scegliere la carta; tocca una carta inserita per rimuoverla. Il deck si salva da solo e si usa nella modalità Classic.</p>
+</b><span style="color:var(--mute);font-size:12px">Si gioca con il Deck 
+<div class="wide"><div class="row"><h2>Cards</h2><span class="sp"></span><button class="btn pri" data-act="menu">Torna al menu</button></div>
+ carte. Ogni mazzo ha 9 carte: 1 Legendary, 3 Rare e 5 Common. In modalità Random sono casuali, in Classic usi il tuo Deck (le ripetizioni tra i due giocatori sono ammesse).</p>
+<h3 class="rl common">Set 2 — in prova, non ancora nel Deck (
+<div class="center"><h2>In attesa dell\'avversario…</h2>
+<p>Dai questo codice al tuo amico: deve aprire questo stesso link e premere Join.</p><div class="bigcode">
+</div><div class="row"><button class="btn" data-act="copy">Copia codice</button></div>
+<p>Sei dentro la partita 
+. Si parte tra un attimo.</p>
+<div class="row"><button class="btn" data-act="exit">Annulla e torna al menu</button></div>
+</h2><div class="row"><button class="btn pri" data-act="menu">Torna al menu</button></div></div>
+<div class="bar bad">Sei sicuro di voler uscire? La partita verrà annullata. <button class="btn warn sm" data-act="exityes">Sì, esci</button><button class="btn sm" data-act="exitno">No</button></div>
+<h3>Effetto carta</h3><div class="meta">Passa il mouse (o tocca) una carta per leggerne l\'effetto.</div>
+ · ora 
+</span> · Punti base 
+Avversario
+" title="Martin the Digger sta scavando: arriva all\'inizio del prossimo turno di 
+Javelin Thrower: scegli una tua carta da riprendere in mano
+ sta scegliendo quale carta riprendere (Javelin Thrower)…
+<div class="prompt"><span>Hopeless Boy esplode: scegli la carta avversaria adiacente da colpire (−5)</span></div>
+<button class="btn sm" data-act="cancel">Annulla</button></div>
+<div class="prompt"><span>Passa il mouse sul campo e clicca la casella dove giocare 
+ (su una carta avversaria scavi: arriva al tuo prossimo turno)
+ (sostituisce una carta sul campo: torna in mano al proprietario)
+</span><button class="btn sm" data-act="cancel">Annulla</button></div>
+<div class="prompt"><span>Tocca a te: scegli una carta dalla mano</span></div>
+ ha giocato Javelin Thrower: devi riprendere in mano una tua carta a scelta tra quelle sul campo (torna pulita).</p>
+Il tuo cimitero
+Cimitero 
+del bot
+Annulla
+Chiudi
+<div class="modal"><div class="box"><h3>Mano 
+dell\'avversario
+<span style="color:var(--mute)">Nessuna carta in mano</span>
+</div><div class="row"><button class="btn pri" data-act="peekclose">Chiudi</button></div></div></div>
+Pareggio
+Hai vinto!
+Hai perso
+<p style="color:var(--mute);margin:0">Punteggio finale: gli effetti temporanei ancora attivi non contano.</p>
+<p style="margin:0">Aspetto che l\'avversario accetti di rigiocare…</p>
+<p style="margin:0">L\'avversario vuole rigiocare!</p>
+<button class="btn pri" data-act="rematch">Rigioca</button>
+<button class="btn" data-act="menu">Torna al menu</button></div></div></div>
+Partita finita
+Tocca a te
+Turno del bot
+Turno avversario
+ · turno 
+<button class="btn sm" data-act="rules">Regole</button><button class="btn sm" data-act="exit">Esci</button></div>
+<div class="bar bad">L\'avversario non risponde da più di un minuto. <button class="btn warn sm" data-act="abort">Annulla partita</button></div>
+<div class="ll">Nessuna mossa ancora.</div>
+ carte in mano
+ · non pesca (Phantom Coral)
+">Cimitero 
+">Il tuo cimitero<b>
+</b>mazzo
+<span style="font-size:9px;text-align:center">non peschi</span>
+<div class="modal"><div class="box"><h3>Regole</h3>
+<p style="margin:0"><b>Obiettivo.</b> Alla fine della partita vince chi ha più punti sommando le proprie carte sul campo 3x3.</p>
+<p style="margin:0"><b>Mazzo.</b> Ognuno ha 9 carte tutte diverse: 1 Legendary, 3 Rare, 5 Common. Si parte con 3 carte in mano e a inizio turno si pesca una carta.</p>
+<p style="margin:0"><b>Turno.</b> Giochi una carta dalla mano su una casella libera; se ha un effetto lo applichi subito. Un turno in cui non puoi giocare è saltato.</p>
+<p style="margin:0"><b>Punti.</b> Ogni carta vale i suoi punti base più bonus e malus. Bonus e malus legati a una carta (Lumber Mill, Queen Bee, Carnivorous Plant, King Tower, Tobacco Plant) durano finché quella carta è sul campo. Una carta che scende sotto 0 va al cimitero. Le carte congelate valgono 0.</p>
+<p style="margin:0"><b>Trappole e stati.</b> Bombe, spine e ragnatele sono trappole e colpiscono solo le carte avversarie, mai le tue. Congelamento e blocco sono stati della casella e valgono per qualunque carta, anche tua.</p>
+<p style="margin:0"><b>Martin the Digger.</b> Su una carta avversaria scava per due turni; se la casella viene bloccata, fai un\'altra mossa e Martin torna in mano.</p>
+<p style="margin:0"><b>Fine partita.</b> Quando il campo è pieno o un giocatore ha finito le carte. I colori: bordo verde = tue carte, rosso = avversarie.</p>
+<p style="margin:0">Il testo di ogni carta è nella sezione Cards o passando il mouse sulla carta.</p>
+Campo
+La griglia 3x3 dove si giocano le carte. La riga 1 è quella in basso.
+Mano / Mazzo
+La mano sono le carte che puoi giocare; il mazzo è la pila da cui peschi.
+Cimitero
+Le carte distrutte, scartate o sostituite. Ogni giocatore ha il suo.
+Turno
+La mossa di un solo giocatore. Un turno completo sono due turni: uno tuo e uno dell\'avversario.
+Punti base
+I punti scritti sulla carta (livello).
+Punti aggiunti o tolti a una carta dagli effetti. Il Napoleon Horse li raddoppia.
+Effetto sempre attivo finché la carta è sul campo, anche sulle carte giocate dopo (King Tower, Tobacco Plant).
+Bonus o malus che dura solo finché la carta che lo ha dato resta sul campo (Lumber Mill, Queen Bee, Carnivorous Plant).
+Una carta che scende sotto 0 punti va nel cimitero. A 0 punti resta in campo.
+Trappola
+Bomba (−4), spine (−2) o ragnatela (−1) messa su una casella vuota: scatta solo su una carta avversaria che vi viene giocata sopra e poi sparisce. Si può disinnescare.
+Congelato
+Stato di una casella: la carta lì ha 0 punti e nessun effetto, anche se è tua. Dura due turni completi. Il Punk Raider è immune e ottiene +2.
+Casella in cui non si può giocare per un turno (Mecha Flower, Don Fanuci). Le Bears Horde bloccano la propria casella per sempre.
+Giocare Martin the Digger su una carta avversaria: arriva dopo un turno, la carta avversaria va nel suo cimitero.
+Giocare Coffee Cup al posto di una carta sul campo, tua o avversaria: la carta sostituita torna nella mano del suo proprietario.
+Rimuovere una trappola avversaria dal campo (Smart Mouse, Wooden Beaver).
+Non subisce un certo effetto (Mutilated Octopus: trappole; Punk Raider: congelamento).
+Rarità
+Legendary, Rare e Common. Un mazzo ha 1 Legendary, 3 Rare e 5 Common, tutte diverse.
+Random: mazzi casuali. Classic: giochi con il tuo Deck costruito.
+<div class="row"><button class="btn pri" data-act="rulesclose">Chiudi</button></div></div></div>
+Il bot
+Turno 
+Nessuna mossa possibile: passa
+: scarta 
+ va nel cimitero
+ è scavata e va nel cimitero
+ è sostituita (Coffee Cup) e torna in mano
+ è distrutta
+Trappola disinnescata in 
+blocca gli angoli per un turno
+mette una bomba in 
+mette una bomba
+punta una carta
+si attacca a una carta
+lancia la trappola su 
+nessuna trappola da lanciare
+congela 
+fa pescare una carta
+ per un turno
+blocca una posizione
+dà +2 alle carte in 
+nessun bersaglio
+congela tutte le posizioni adiacenti
+semina il veleno in 
+semina il veleno
+aura: +2 alle carte alleate adiacenti
+aura: −1 alle carte avversarie adiacenti
+: non pesca (Phantom Coral)
+Fine partita
+ gioca 
+Catapurge lancia una pallina su 
+ con Martin the Digger
+ scarta 
+Guardi la mano dell\'avversario
+ guarda la tua mano
+ sta per tornare in mano
+ sta per essere distrutta
+ pesca una carta
+ non puoi pescare
+ non può pescare
+ non può giocare: passa il turno
+Connessione lenta… attendo il server
+Errore di connessione (
+Partita non più disponibile.
+Questa partita non è più tua.
+L\'avversario ha lasciato la partita. Partita annullata.
+Partita annullata.
+Lancio di moneta: inizia 
+l\'avversario
+Richiesta non inviata: riprova.
+Impossibile avviare la partita
+Il database non è disponibile in questa vista.
+Non riesco a creare la partita (
+). Serve il permesso di Contributor.
+Il codice ha 5 caratteri.
+Codice non trovato.
+Questa partita è stata annullata.
+Stanza già piena.
+Questa partita è Classic: completa prima il tuo Deck (9 carte).
+Non riesco a entrare (
+Mossa non inviata: controlla la connessione e ricarica la pagina.
+Per giocare in Classic completa prima il tuo Deck (9 carte).
+Facile · 
+Difficile · 
+il bot
+Il bot sta pensando…
+nessuna mossa
+Questa carta è già nel tuo deck
+Codice copiato: 
+Codice: 
+Prima scegli la carta da riprendere (Javelin Thrower)
+Prima scegli il bersaglio di Hopeless Boy
+Nessuna posizione valida per questa carta
+Database non disponibile: apri la pagina dal link dell\'artefatto, da loggato.

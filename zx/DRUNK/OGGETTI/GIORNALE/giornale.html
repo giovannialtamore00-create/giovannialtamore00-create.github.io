@@ -1,0 +1,143 @@
+<title>Il giornale di DRUNK</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&family=VT323&display=swap" rel="stylesheet">
+<style>
+/* Layout: due pagine di giornale affiancate su fondo scuro del gioco; titoli in pixel font, articoli resi come barre illeggibili, foto pixel-art. */
+:root{
+  --bg:#0a0818; --paper:#d9cfae; --paper2:#cbbf99; --ink:#231d2b; --ink-soft:rgba(35,29,43,.62); --rule:#8d8260;
+  --f-title:'Press Start 2P',monospace; --f-ui:'VT323',monospace;
+  color-scheme:dark;
+}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font-family:var(--f-ui);padding-inline:16px;padding-block:28px 40px}
+.spread{max-width:960px;margin:0 auto;display:grid;grid-template-columns:1fr 1fr;box-shadow:0 14px 0 rgba(0,0,0,.35),0 0 0 3px #14122b}
+.page{container-type:inline-size;background:var(--paper);position:relative;min-width:0}
+.page::before{content:"";position:absolute;inset:0;pointer-events:none;
+  background:repeating-linear-gradient(0deg,rgba(35,29,43,.035) 0 2px,transparent 2px 4px)}
+.page.l{background-image:linear-gradient(90deg,transparent 88%,rgba(35,29,43,.22))}
+.page.r{background-image:linear-gradient(270deg,transparent 88%,rgba(35,29,43,.0)),linear-gradient(90deg,rgba(35,29,43,.22),transparent 12%)}
+.in{padding:5cqw 6cqw 4cqw;display:flex;flex-direction:column;gap:3.2cqw;height:100%;box-sizing:border-box}
+
+.mast{border-block:3px double var(--ink);padding-block:1.6cqw 1.2cqw;text-align:center}
+.mast b{display:block;font:400 3.5cqw/1.4 var(--f-title);letter-spacing:.2cqw}
+.mast span{font-size:5.2cqw;line-height:1;letter-spacing:.2cqw;color:var(--ink-soft)}
+
+.art{display:flex;flex-direction:column;gap:2cqw;border-top:2px solid var(--ink);padding-top:2.4cqw}
+.art:first-of-type{border-top:0;padding-top:0}
+.art h2{margin:0;font:400 4cqw/1.55 var(--f-title);text-wrap:balance;text-transform:uppercase}
+.ag{position:relative}
+.ag::after{content:"";position:absolute;left:.3em;top:-.22em;width:.14em;height:.14em;background:var(--ink);box-shadow:.14em .14em 0 var(--ink)}
+
+.gk{display:flex;flex-direction:column;gap:1.1cqw}
+.gk .ln{display:flex;gap:1.1cqw;height:.9cqw}
+.gk .ln i{display:block;background:var(--ink-soft);min-width:0}
+.gk .ln.last{width:var(--w)}
+.cols{display:grid;grid-template-columns:1fr 1fr;gap:3cqw}
+
+.photo{margin:0;display:flex;flex-direction:column;gap:1.4cqw}
+.photo .frame{position:relative;border:3px solid var(--ink);line-height:0;background:#000}
+.photo canvas{width:100%;aspect-ratio:96/64;image-rendering:pixelated;image-rendering:crisp-edges;display:block;filter:saturate(.82) contrast(.96)}
+.photo .frame::after{content:"";position:absolute;inset:0;background:repeating-linear-gradient(0deg,rgba(0,0,0,.07) 0 1px,transparent 1px 3px);pointer-events:none}
+
+.folio{margin-top:auto;display:flex;justify-content:space-between;align-items:center;border-top:2px solid var(--ink);padding-top:1.4cqw;font:400 2.3cqw/1 var(--f-title);color:var(--ink-soft)}
+.folio span:nth-child(2){font:400 4.4cqw/1 var(--f-ui)}
+
+@media (max-width:700px){
+  .spread{grid-template-columns:1fr;max-width:480px}
+  .page.l{background-image:none}.page.r{background-image:none}
+  .page.l{border-bottom:3px solid #14122b}
+}
+</style>
+
+<main class="spread">
+  <section class="page l" aria-label="Prima pagina">
+    <div class="in">
+      <header class="mast"><b>GAZZETTINO DEL TRAMONTO</b><span>ANNO XLVII · N. 211 · MARTEDÌ · € 2,20</span></header>
+      <article class="art lead"><h2>Aumenta il prezzo della benzina</h2><div class="gk" data-n="7" data-seed="11"></div></article>
+      <article class="art"><h2>Caro affitti ai massimi storici</h2><div class="gk" data-n="5" data-seed="23"></div></article>
+      <article class="art"><h2>Costo generi alimentari alle stelle</h2><div class="gk" data-n="5" data-seed="37"></div></article>
+      <article class="art"><h2>Stipendi in diminuzione del 2%</h2><div class="gk" data-n="5" data-seed="41"></div></article>
+      <footer class="folio"><span>GAZZETTINO</span><span>1</span><span>CRONACA</span></footer>
+    </div>
+  </section>
+
+  <section class="page r" aria-label="Seconda pagina">
+    <div class="in">
+      <header class="mast"><b>SPORT</b><span>NAZIONALE · MONDIALI</span></header>
+      <article class="art big"><h2>L'Italia riuscir<span class="ag">a</span> a qualificarsi ai Mondiali?</h2>
+        <figure class="photo">
+          <div class="frame"><canvas id="foto" width="96" height="64" role="img" aria-label="Un calciatore dell'Italia colpisce di testa un pallone"></canvas></div>
+          <div class="gk" data-n="2" data-seed="53"></div>
+        </figure>
+        <div class="cols"><div class="gk" data-n="9" data-seed="61"></div><div class="gk" data-n="9" data-seed="67"></div></div>
+      </article>
+      <footer class="folio"><span>GAZZETTINO</span><span>2</span><span>SPORT</span></footer>
+    </div>
+  </section>
+</main>
+
+<script>
+// Articoli illeggibili: righe di "parole" fatte di barre, con la riga finale più corta
+function rng(s){return function(){s|=0;s=s+0x6D2B79F5|0;let t=Math.imul(s^s>>>15,1|s);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296;};}
+document.querySelectorAll('.gk').forEach(box=>{
+  const r=rng(+box.dataset.seed),n=+box.dataset.n;
+  for(let i=0;i<n;i++){
+    const ln=document.createElement('div');ln.className='ln';
+    const words=5+Math.floor(r()*4);
+    for(let w=0;w<words;w++){const b=document.createElement('i');b.style.flex=(2+Math.floor(r()*8))+' 1 0';ln.appendChild(b);}
+    if(i===n-1){ln.classList.add('last');ln.style.setProperty('--w',(30+Math.floor(r()*35))+'%');}
+    box.appendChild(ln);
+  }
+});
+
+// Foto: calciatore dell'Italia che colpisce di testa, nello stile pixel-art del gioco
+(function(){
+  const cv=document.getElementById('foto'),c=cv.getContext('2d'),W=96,H=64;
+  const R=(k,x,y,w,h,col)=>{k.fillStyle=col;k.fillRect(x,y,w,h);};
+  const r=rng(7);
+  // tribuna
+  R(c,0,0,W,22,'#241d33');R(c,0,0,W,5,'#30264a');
+  const dots=['#8a6a5a','#c9a14a','#4a6fa0','#a04a5a','#6b5a8a','#d8c8a8','#3a3052'];
+  for(let y=1;y<22;y+=2)for(let x=0;x<W;x+=2)if(r()<.5)R(c,x,y,1+(r()<.4?1:0),2,dots[Math.floor(r()*dots.length)]);
+  R(c,6,3,4,2,'#fff6c8');R(c,84,2,4,2,'#fff6c8');R(c,46,1,3,2,'#fff6c8');
+  // cartelloni
+  const ad=['#c4343a','#efe6c8','#2d6bd6','#e0a82e','#1d8a5a','#efe6c8'];
+  for(let i=0;i<6;i++){R(c,i*16,22,16,6,ad[i]);R(c,i*16,22,1,6,'#14122b');
+    if(ad[i]==='#efe6c8')for(let k=0;k<4;k++)R(c,i*16+3+k*3,24,2,2,'#14122b');}
+  R(c,0,22,W,1,'rgba(255,255,255,.35)');R(c,0,28,W,1,'#14122b');
+  // prato
+  for(let y=29;y<H;y++)R(c,0,y,W,1,(Math.floor((y-29)/7)%2)?'#3a8b46':'#2f7a3a');
+  for(let i=0;i<70;i++)R(c,Math.floor(r()*W),29+Math.floor(r()*35),1,1,'#256a31');
+  // ombra a terra
+  R(c,26,58,30,2,'rgba(0,0,0,.28)');R(c,31,57,20,1,'rgba(0,0,0,.2)');R(c,32,60,18,1,'rgba(0,0,0,.18)');
+  // giocatore su un livello a parte, poi contorno scuro
+  const p=document.createElement('canvas');p.width=W;p.height=H;const k=p.getContext('2d');
+  const SK='#e8b48a',SKd='#c98f68',HAIR='#2b1b15',AZ='#2f74da',AZd='#2459b4',WH='#f4f4f8',WHd='#c8cadc',BOOT='#15121c';
+  // gambe (dietro)
+  R(k,40,38,4,3,SK);R(k,37,40,4,3,SK);R(k,34,42,3,3,SK);R(k,31,44,4,2,AZ);R(k,31,45,4,1,WH);R(k,27,46,6,2,BOOT);R(k,27,48,2,1,'#6a6a78');
+  R(k,45,38,4,2,SK);R(k,48,39,4,2,SK);R(k,51,40,3,2,SKd);R(k,52,42,2,2,SK);R(k,52,44,3,3,AZ);R(k,52,45,3,1,WH);R(k,53,47,6,2,BOOT);R(k,53,49,2,1,'#6a6a78');
+  // pantaloncini
+  R(k,40,34,8,4,WH);R(k,40,37,8,1,WHd);
+  // busto inarcato
+  R(k,44,22,8,3,AZ);R(k,43,25,8,3,AZ);R(k,42,28,8,3,AZ);R(k,41,31,8,3,AZ);
+  R(k,44,22,2,3,AZd);R(k,43,25,2,3,AZd);R(k,42,28,2,3,AZd);R(k,41,31,2,3,AZd);
+  R(k,46,22,4,1,WH);R(k,49,26,2,2,WH);
+  // braccia
+  R(k,43,23,2,2,AZ);R(k,40,21,3,2,AZ);R(k,37,19,3,2,AZ);R(k,35,17,3,2,SK);
+  R(k,50,25,3,2,AZ);R(k,52,27,3,2,AZ);R(k,55,28,3,2,SK);
+  // collo e testa
+  R(k,47,21,3,2,SKd);
+  R(k,46,15,6,6,SK);R(k,46,15,6,2,HAIR);R(k,46,17,2,3,HAIR);R(k,50,18,1,1,'#14122b');R(k,51,19,1,1,SKd);R(k,49,20,2,1,SKd);
+  // pallone
+  R(k,51,9,5,1,WH);R(k,50,10,7,5,WH);R(k,51,15,5,1,WH);
+  R(k,52,11,3,2,'#1a1a22');R(k,50,12,1,1,'#1a1a22');R(k,56,12,1,2,'#1a1a22');
+  R(k,55,13,1,2,WHd);R(k,52,15,4,1,WHd);
+  // contorno
+  const d=k.getImageData(0,0,W,H).data;
+  const on=(x,y)=>x>=0&&y>=0&&x<W&&y<H&&d[(y*W+x)*4+3]>0;
+  for(let y=0;y<H;y++)for(let x=0;x<W;x++)if(!on(x,y)&&(on(x-1,y)||on(x+1,y)||on(x,y-1)||on(x,y+1)))R(c,x,y,1,1,'#16101f');
+  c.drawImage(p,0,0);
+  // linee di movimento dopo il colpo
+  R(c,59,11,4,1,'#eef2ff');R(c,60,13,3,1,'#cfd8ff');R(c,59,8,2,1,'#cfd8ff');
+})();
+</script>

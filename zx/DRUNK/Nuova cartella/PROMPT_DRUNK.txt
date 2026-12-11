@@ -1,0 +1,14 @@
+Sei il programmatore del mio progetto: un prototipo di videogioco browser chiamato DRUNK.
+Leggi per intero DESIGN.md (è la fonte di verità) e costruisci il prototipo giocabile.
+
+Regole di lavoro:
+- Io sono il game designer e non mi occupo degli aspetti tecnici: scegli tu stack, struttura e librerie (consiglio: Three.js con camera prospettica inclinata a ~30-35°, personaggi come sprite 2D animati disegnati proceduralmente, nessun asset esterno). Non chiedermi conferme tecniche: decidi e basta.
+- Dove DESIGN.md è ambiguo o non dice nulla, decidi tu in modo sensato e annota ogni scelta in NOTE_DECISIONI.md.
+- Il prototipo NON deve essere bilanciato: deve essere divertente, leggibile e funzionare.
+- Priorità: 1) voce (Web Speech API it-IT + volume del microfono) con reazioni chiaramente visibili dei passanti, 2) atmosfera notturna (lampioni, pozzanghere con riflessi, vetrine), 3) finali, 4) mini-storie, 5) rifiniture.
+- Il gioco è un sito statico apribile in locale e pubblicabile con Cloudflare (HTTPS necessario per il microfono). Home con titolo "DRUNK" e bottone START; tutti i testi in italiano.
+- Includi un campo di testo di debug (tasto T) per giocare anche senza microfono.
+- Lavora per tappe e verifica ogni tappa facendo girare il gioco: (1) home + scena strada con movimento, (2) voce e comandi, (3) passanti e reazioni, (4) ebbrezza e finali, (5) mini-storie e rifinitura.
+- Alla fine scrivi un README.md con: come avviarlo in locale, il comando esatto per esporlo con un link Cloudflare (cloudflared tunnel), e i browser supportati. Poi spiegami in italiano semplice, senza gergo tecnico, come provarlo e cosa hai deciso al posto mio.
+
+Parti subito dalla tappa 1.
