@@ -11,3 +11,9 @@
 - No cards left = you are passed over, the match goes on. One Pass per player per match.
 - It still ends on a full board, or when neither player can play.
 - Bot Pass: `BOT.skipCost` is a placeholder.
+
+## Merge with Desktop version (v0.54, 2026-12-15)
+- The Desktop `index.html` (v0.53, artifact line) and the site (v0.49) had both grown from v0.47. Merged into v0.54.
+- Kept from Desktop: card/engine changes 0.48-0.53 (freeze rework, red aura circle, Parasite, Computer, no false green bonus) and its `L(it,en)` English system + language button.
+- Kept from site: PeerJS online play (host fix, readable errors) and Gio Test mode. The site's old `T()` dictionary English was dropped (the Desktop's covers everything).
+- Checked headless: 40 bot-vs-bot games each in IT/EN, Classic/Gio Test, no engine errors. Online play not tested (needs two browsers + network).
