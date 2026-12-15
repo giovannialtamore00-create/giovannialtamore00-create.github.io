@@ -4,8 +4,7 @@
 - Rooms use the free public PeerJS server (0.peerjs.com); no own room server or relay.
 - Fixed 2026-12-08: pressing Host a second time (after Host, Join or Cancel) always failed with "(errore)", because the online code's `host` connection field overwrote the `host()` function. Field renamed `hostConn`. Host/Join errors now show the real reason (code: message).
 
-## Open ideas (not built yet)
-- 2026-12-08, user: "a friend had the same issue, dont we have a relay for this game". Option: own Cloudflare room server + TURN relay like BU BUS (`bu-bus-peer`, `bu-bus-turn`, see BU BUS docs/network.md), either shared with BU BUS or a separate copy for Luke Carder. Not decided.
+- 2026-12-15: rooms now use BU BUS's own Cloudflare Workers (shared, no new deploy): matchmaking `bu-bus-peer` and relay `bu-bus-turn` (`.giovanni-altamore-00.workers.dev`; they already allow the Platypus site). Code: `P2P_SERVER`, `P2P_TURN`, `p2pOpts()` in index.html; waits at most 3 s for relay passes, else direct only. Rooms always use the Cloudflare room server (no fallback to the public PeerJS one: host and guest must share a server, so if `bu-bus-peer` is down Host and Join fail; a fallback would need Join to try both servers, not built). `?relay=1` forces the relay for tests. Room ids start `lukecarder-platypus-`, so no clash with BU BUS. If a Worker is redeployed or its allowed sites change, check Luke Carder still works. Not live until pushed (use /push update).
 
 ## Gio Test mode (v0.49, published 2026-12-15)
 - No cards left = you are passed over, the match goes on. One Pass per player per match.
@@ -17,3 +16,7 @@
 - Kept from Desktop: card/engine changes 0.48-0.53 (freeze rework, red aura circle, Parasite, Computer, no false green bonus) and its `L(it,en)` English system + language button.
 - Kept from site: PeerJS online play (host fix, readable errors) and Gio Test mode. The site's old `T()` dictionary English was dropped (the Desktop's covers everything).
 - Checked headless: 40 bot-vs-bot games each in IT/EN, Classic/Gio Test, no engine errors. Online play not tested (needs two browsers + network).
+
+## Beta branch (2026-12-15)
+- New card updates (Desktop v0.53 merge, v0.54) live on the page `luke-carder/beta/` ("Beta branch"). The live game `luke-carder/index.html` stays v0.49 and has a "Beta branch" link in its menu.
+- Not built yet: moving beta changes to live once approved.
