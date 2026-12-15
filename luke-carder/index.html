@@ -1677,11 +1677,26 @@ async function playEvents(evs){
    L'host tiene la partita nel suo browser; l'amico si collega direttamente con il codice.
    Stessa interfaccia del vecchio database (doc().get/set/update/onSnapshot), così il resto del gioco non cambia. */
 const P2P_PREFIX='lukecarder-platypus-';
+/* Server di incontro e relay (TURN) su Cloudflare: gli stessi Worker di BU BUS (accettano il sito Platypus).
+   Le stanze si incontrano sempre sul server Cloudflare (nessun ripiego sul server pubblico PeerJS: host e ospite devono stare sullo stesso). Senza risposta del relay in 3 s si gioca solo con connessione diretta. ?relay=1 forza il relay (test). */
+const P2P_SERVER={host:'bu-bus-peer.giovanni-altamore-00.workers.dev',path:'/',secure:true,port:443};
+const P2P_TURN='https://bu-bus-turn.giovanni-altamore-00.workers.dev';
+let p2pIce=null,p2pIceAt=0;
+function p2pOpts(){
+  const ask=(p2pIce&&Date.now()-p2pIceAt<12*3600e3)?Promise.resolve(p2pIce):fetch(P2P_TURN).then(r=>r.ok?r.json():null).then(j=>{const l=j&&j.iceServers?[].concat(j.iceServers):[];if(l.length){p2pIce=l;p2pIceAt=Date.now();}return p2pIce;}).catch(()=>p2pIce);
+  return Promise.race([ask,new Promise(r=>setTimeout(()=>r(p2pIce),3000))]).then(ice=>{
+    if(!ice)return P2P_SERVER;
+    const config={iceServers:[{urls:'stun:stun.l.google.com:19302'}].concat(ice)};
+    if(/[?&]relay\b/.test(location.search))config.iceTransportPolicy='relay';
+    return Object.assign({},P2P_SERVER,{config});
+  });
+}
 const P2P={peer:null,role:null,docs:{},subs:{},conns:[],hostConn:null,pend:{},rid:0,
   snap(p){const v=this.docs[p];return {exists:!!v,data:()=>v?JSON.parse(JSON.stringify(v)):undefined};},
   emit(p){const s=this.snap(p);(this.subs[p]||[]).slice().forEach(cb=>setTimeout(()=>{if((this.subs[p]||[]).includes(cb))cb(s);},0));},
-  reset(){try{this.peer&&this.peer.destroy();}catch(e){}this.peer=null;this.role=null;this.docs={};this.conns=[];this.hostConn=null;this.pend={};},
-  close(){const p=this.peer;this.peer=null;this.role=null;this.docs={};this.conns=[];this.hostConn=null;this.pend={};setTimeout(()=>{try{p&&p.destroy();}catch(e){}},800);},
+  gen:0,
+  reset(){this.gen++;try{this.peer&&this.peer.destroy();}catch(e){}this.peer=null;this.role=null;this.docs={};this.conns=[];this.hostConn=null;this.pend={};},
+  close(){this.gen++;const p=this.peer;this.peer=null;this.role=null;this.docs={};this.conns=[];this.hostConn=null;this.pend={};setTimeout(()=>{try{p&&p.destroy();}catch(e){}},800);},
   write(p,m,d){
     if(m==='update'){if(!this.docs[p])return 'not-found';this.docs[p]=Object.assign({},this.docs[p],d);}
     else this.docs[p]=Object.assign({},d);
@@ -1698,8 +1713,9 @@ const P2P={peer:null,role:null,docs:{},subs:{},conns:[],hostConn:null,pend:{},ri
     }
     const e=this.write(p,m,d);return e?Promise.reject({code:e}):Promise.resolve();
   },
-  host(code){this.reset();return new Promise((res,rej)=>{
-    const p=new Peer(P2P_PREFIX+code);this.peer=p;let ok=false;
+  host(code){this.reset();const g=this.gen;return p2pOpts().then(o=>new Promise((res,rej)=>{
+    if(this.gen!==g)return rej({code:'cancel'});
+    const p=new Peer(P2P_PREFIX+code,o);this.peer=p;let ok=false;
     p.on('open',()=>{ok=true;this.role='host';res();});
     p.on('error',e=>{if(!ok){try{p.destroy();}catch(x){}if(this.peer===p)this.peer=null;rej({code:e.type,msg:e.message});}});
     p.on('disconnected',()=>{if(this.peer===p&&!p.destroyed){try{p.reconnect();}catch(e){}}});
@@ -1708,9 +1724,10 @@ const P2P={peer:null,role:null,docs:{},subs:{},conns:[],hostConn:null,pend:{},ri
       c.on('data',m=>{if(this.peer!==p||!m||m.t!=='w')return;const err=this.write(m.p,m.m,m.d);try{c.send({t:'ack',id:m.id,err});}catch(e){}});
       c.on('close',()=>{this.conns=this.conns.filter(x=>x!==c);});
     });
-  });},
-  join(code){this.reset();return new Promise((res,rej)=>{
-    const p=new Peer();this.peer=p;let done=false;
+  }));},
+  join(code){this.reset();const g=this.gen;return p2pOpts().then(o=>new Promise((res,rej)=>{
+    if(this.gen!==g)return rej({code:'cancel'});
+    const p=new Peer(o);this.peer=p;let done=false;
     const fail=e=>{if(done)return;done=true;clearTimeout(to);try{p.destroy();}catch(x){}if(this.peer===p)this.peer=null;rej(e);};
     const to=setTimeout(()=>fail({code:'timeout'}),15000);
     p.on('error',e=>fail({code:e.type==='peer-unavailable'?'notfound':e.type,msg:e.message}));
@@ -1724,7 +1741,7 @@ const P2P={peer:null,role:null,docs:{},subs:{},conns:[],hostConn:null,pend:{},ri
       });
       c.on('close',()=>{if(this.hostConn===c)this.hostConn=null;});
     });
-  });}
+  }));}
 };
 const p2pDb={doc:p=>({
   get:async()=>P2P.snap(p),
