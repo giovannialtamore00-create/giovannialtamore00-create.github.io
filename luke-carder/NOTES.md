@@ -18,11 +18,11 @@
 - Checked headless: 40 bot-vs-bot games each in IT/EN, Classic/Gio Test, no engine errors. Online play not tested (needs two browsers + network).
 
 ## Beta branch (2026-12-15)
-- New card updates (Desktop v0.53 merge, v0.54) live on the page `luke-carder/beta/` ("Beta branch"). The live game `luke-carder/index.html` stays v0.49 and has a "Beta branch" link in its menu.
-- Not built yet: moving beta changes to live once approved.
+- New card updates (Desktop v0.53 merge, v0.54) live on the page `luke-carder/beta/` ("Beta branch"). The live game `luke-carder/index.html` has a "Beta branch" link in its menu.
+- 2026-12-16: v0.58 approved and moved to live; both pages are now the same game. To promote again: copy the beta file over live, set the title to "Luke Carder" and keep the "Beta branch" link in the menu.
 
 ## Merge with Desktop v0.57 (Beta v0.58, 2026-12-16)
-- The Desktop `index.html` (v0.57) has no online play or Gio Test, so it was merged into `luke-carder/beta/`, not copied over it. Live stays v0.49.
+- The Desktop `index.html` (v0.57) has no online play or Gio Test, so it was merged into `luke-carder/beta/`, not copied over it.
 - From Desktop: phone layout (one screen, upright and sideways), Compendium, move log button and end-of-game card list, Hopeless Boy explodes at the end of the game.
 - Fixed in the merge: on upright phones the Gio Test Pass button did not fit next to the hand; it now sits top right of the table.
 - Next Desktop update: start from the Beta file (v0.58), or it needs merging again.
