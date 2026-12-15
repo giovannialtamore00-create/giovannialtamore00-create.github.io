@@ -258,8 +258,8 @@ button,.cell,.hslot,.slot,.pkc{touch-action:manipulation}
 (function(){
 'use strict';
 
-/* Versione mostrata nel menu: 0.2 -> 0.3 -> ... -> 0.100 (si alza di 1 dopo ogni modifica al codice). Ultima: 0.58 = unione: Desktop 0.57 (schermata telefono, Compendio, log delle mosse, Hopeless Boy esplode a fine partita) + online e Gio Test; 0.54 = unione: Desktop (0.53) + online peer-to-peer e modalità Gio Test (0.49 del sito); 0.53 = selettore lingua Italiano/English nel menu; 0.52 = congelamento: bonus e malus precedenti sospesi finché dura, contano solo quelli nuovi; 0.51 = prima versione del congelamento a 0; 0.50 = cerchietto rosso sul livello delle carte con aura (Tower, Tobacco Plant); le carte congelate sono immuni alle aure; 0.49 = Annoying Parasite si ferma anche se la carta scelta è congelata o scende a 0; 0.48 = Rebellious Computer +1 alle altre carte, Annoying Parasite 0 punti e si ferma se spostato/congelato, niente falso bonus verde prima dei malus; 0.47 = Giocatore singolo con Facile/Difficile e 2 mazzi bot nuovi; 0.46 = 10 nuove carte (Set 3) e trappola Spine −2; prima, 0.45 = tabella posizioni aggiornata con 3500 partite; i bot imparano dagli ultimi tornei. */
-const VERSION='0.58';
+/* Versione mostrata nel menu: 0.2 -> 0.3 -> ... -> 0.100 (si alza di 1 dopo ogni modifica al codice). Ultima: 0.59 = regole nuove (0.48-0.58) solo in Classic, Gio Test torna alle regole delle carte della 0.49 (g.gio); 0.58 = unione: Desktop 0.57 (schermata telefono, Compendio, log delle mosse, Hopeless Boy esplode a fine partita) + online e Gio Test; 0.54 = unione: Desktop (0.53) + online peer-to-peer e modalità Gio Test (0.49 del sito); 0.53 = selettore lingua Italiano/English nel menu; 0.52 = congelamento: bonus e malus precedenti sospesi finché dura, contano solo quelli nuovi; 0.51 = prima versione del congelamento a 0; 0.50 = cerchietto rosso sul livello delle carte con aura (Tower, Tobacco Plant); le carte congelate sono immuni alle aure; 0.49 = Annoying Parasite si ferma anche se la carta scelta è congelata o scende a 0; 0.48 = Rebellious Computer +1 alle altre carte, Annoying Parasite 0 punti e si ferma se spostato/congelato, niente falso bonus verde prima dei malus; 0.47 = Giocatore singolo con Facile/Difficile e 2 mazzi bot nuovi; 0.46 = 10 nuove carte (Set 3) e trappola Spine −2; prima, 0.45 = tabella posizioni aggiornata con 3500 partite; i bot imparano dagli ultimi tornei. */
+const VERSION='0.59';
 /* Lingua: 'it' (predefinita) o 'en'. Si cambia dal menu; la scelta resta salvata. L(it,en) sceglie il testo. */
 let LANG='it';
 function L(it,en){return LANG==='en'?en:it;}
@@ -323,7 +323,15 @@ const CARDS={
 const RARITY={legendary:['cata','queen','plant','muddy','bull'],rare:['gargoyle','smoker','whale','lumber','bears','martin','parrot','wrestler','computer','parasite']};
 const RAR_LABEL={legendary:'Legendary',rare:'Rare',common:'Common'};
 const FX_EN={"panda":"Can only be placed adjacent to one of your cards.","flower":"Blocks the corners for one turn: nobody can place cards there.","martin":"Digs: can be placed in place of an opponent card. Digging takes two turns: the card waits and enters the field at the start of your next turn (you play no other card that turn); the opponent card goes to its graveyard only then. If the space gets blocked, Martin is blocked: make another move and it returns to hand. On an empty space it is played normally.","plant":"When placed, eats 2 points from an adjacent opponent card of your choice: that card loses 2 points while the Plant is on the field and the Plant gains them (even if the card is destroyed).","tower":"Your adjacent cards get +2 points.","napoleon":"Doubles the bonuses and maluses it receives.","smoker":"When it enters, puts a bomb on an adjacent empty space of your choice. An opponent card played on the bomb sets it off and takes −4 (traps do not trigger on your own cards).","snowman":"Freezes two adjacent spaces of your choice for two full turns (two of yours and two of the opponent). Freezing is a state, not a trap: cards there (yours too) have 0 points and no effect.","queen":"A random opponent card on the field has −2 points while the Queen Bee is on the field.","spider":"When it enters, places webs on all adjacent empty spaces. Each opponent card played on a web takes −1 (webs stay until triggered).","golden":"Draw a card.","doll":"Take a card from your graveyard back into your hand.","hopeless":"Stays on the field for one turn. At the start of your next turn it explodes: deals 5 damage to an adjacent opponent card of your choice and goes to the graveyard (once only). If the game ends first (e.g. played as the second-to-last card), it still explodes at the end on the strongest adjacent opponent card.","bears":"Permanently blocks the space where it is played: it cannot be dug or replaced.","fanuzzi":"Blocks an adjacent space of your choice for one turn.","octopus":"Immune to trap effects (bombs, webs).","pope":"Takes point maluses in place of your adjacent cards (bombs, webs, poison, card effects). Does not apply to auras and links.","punk":"Immune to freezing: if its space is frozen, instead of losing its points it gets +2.","whale":"Cannot be placed in the corners. After being frozen, when the freeze ends, it takes a permanent −2.","cata":"At the end of every turn (anyone's), one second after the move, throws a ball at a random opponent card of yours: −1 point.","turtle":"When it enters, picks a random card from the opponent's hand and makes them discard it (it goes to their graveyard).","coral":"The opponent cannot draw for two turns.","beaver":"Disarms a random adjacent opponent trap.","mouse":"Disarms an opponent trap of your choice on the field.","javelin":"You choose an opponent card on the field: it returns to its owner's hand (clean).","tobacco":"While on the field, adjacent opponent cards have −1 point (even those played after it).","lumber":"Choose two of your cards on the field (not itself): they get +2 points while the Lumber Mill is on the field.","gargoyle":"Gets +2 points while it is in row 1.","coffee":"Replaces a card on the field, yours or an opponent's (the replaced card returns to its owner's hand): cannot be played on empty spaces.","puppy":"After two opponent turns, at the start of your turn it evolves into Demonic Dog (5 points). If it is destroyed first it does not evolve; if the Dog dies, it goes to the graveyard as Demonic Puppy.","dog":"Evolution of Demonic Puppy.","taeg":"If played on one of your traps, you can throw that trap at an opponent card of your choice and set it off.","cactus":"When it enters, places two thorns on two empty spaces of your choice. An opponent card played on a thorn takes −2.","frog":"When it enters, sows poison on a position of your choice (even occupied): −1 at the end of every turn (anyone's) to the cards on that position, for 2 full turns. The malus remains after the poison ends.","orchid":"Two full turns after it enters the field, it and your adjacent cards get +1.","bull":"When it enters, choose an adjacent opponent card: after one opponent turn, at the start of your turn it deals −3 to that card and, if it destroys it, takes its place.","sniper":"When it enters, deals −1 to an opponent card of your choice.","parasite":"When it enters, choose an adjacent opponent card: after every turn (anyone's) it steals 1 point from it, until one of the two cards is destroyed, moved or frozen, or the chosen card drops to 0 points.","computer":"While it is on the field, all your other cards get +1.","caterpillar":"The first card the opponent plays in a position adjacent to the Sticky Caterpilar cannot activate its effect.","narciso":"Gets +3 points if placed in the center of the field (B2).","penguin":"At the end of each of your turns, freezes for one full turn (yours and the opponent's) a random adjacent position (already frozen ones are excluded).","parrot":"When played, choose an adjacent opponent card: copies its original level (base points) and adds it to its own. Once only.","metro":"Takes no point maluses from card effects. Not immune to traps or state effects (freeze, poison).","atomic":"Stays on the field for one turn. At the start of your next turn it explodes: −3 points to all adjacent cards, including yours, and goes to the graveyard.","icecream":"Freezes all adjacent positions for two full turns (two of yours and two of the opponent). Freezing is a state: cards there (yours too) have 0 points and no effect.","nerd":"Moves a card of your choice (yours or an opponent's) to another empty position of your choice. If there is a trap, it triggers; it can land on positions with active states, not on blocked positions.","wrestler":"When it enters the field, deals −1 to all adjacent opponent cards.","wall":"When played, choose an adjacent card: while the Wall is on the field and the card stays there, it is protected from maluses and state effects (freeze, poison).","muddy":"Sows poison on two adjacent positions of your choice (even occupied): −1 at the end of every turn (anyone's) to the cards on those positions, for 3 full turns. The malus remains after the poison ends.","flamingo":"Immune to state effects (freeze, poison)."};
-const fxT=id=>LANG==='en'&&FX_EN[id]?FX_EN[id]:CARDS[id].fx;
+/* Gio Test usa le regole delle carte di prima (0.49): congelamento senza sospensione né immunità alle aure, Parasite da 1 punto che si ferma solo se una delle due carte è distrutta, Hopeless Boy non esplode a fine partita.
+   GIO_PT/GIO_FX = valori e testi diversi in Gio Test; setRules(gio) li attiva (menu e partita). */
+const GIO_PT={parasite:1},CLASSIC_PT={parasite:CARDS.parasite.pt};
+const GIO_FX={
+ hopeless:['Resta in campo per un turno. All\'inizio del tuo turno successivo esplode: infligge 5 danni a una carta avversaria adiacente a scelta e va nel cimitero (una sola volta).','Stays on the field for one turn. At the start of your next turn it explodes: deals 5 damage to an adjacent opponent card of your choice and goes to the graveyard (once only).'],
+ parasite:['Quando entra, scegli una carta avversaria adiacente: dopo ogni turno (di chiunque) le ruba 1 punto, finché una delle due carte non viene distrutta.','When it enters, choose an adjacent opponent card: after every turn (anyone\'s) it steals 1 point from it, until one of the two cards is destroyed.']};
+let GIO=false;
+function setRules(gio){GIO=!!gio;const t=GIO?GIO_PT:CLASSIC_PT;for(const id in t)CARDS[id].pt=t[id];}
+const fxT=id=>GIO&&GIO_FX[id]?GIO_FX[id][LANG==='en'?1:0]:LANG==='en'&&FX_EN[id]?FX_EN[id]:CARDS[id].fx;
 const rarOf=id=>RARITY.legendary.includes(id)?'legendary':RARITY.rare.includes(id)?'rare':'common';
 Object.keys(CARDS).forEach(k=>{CARDS[k].r=rarOf(k);});
 /* Set 2: escluso da Deck, mazzi casuali e bot finché USE_S2 è falso (le simulazioni lo accendono). */
@@ -356,6 +364,7 @@ function validDeck(d){
 /* d0/d1: mazzi scelti dai giocatori (se validi); altrimenti mazzo casuale */
 /* gio = modalità "Gio Test": finire le carte non chiude la partita (si passa) e ognuno ha un "Passa" per partita (skip). */
 function newGame(d0,d1,gio){
+  setRules(gio);
   const rnd=()=>randomDeck();
   const decks=[validDeck(d0)?shuffle(d0):rnd(),validDeck(d1)?shuffle(d1):rnd()];
   const hands=[decks[0].splice(0,3),decks[1].splice(0,3)];
@@ -389,21 +398,21 @@ function hit(g,pos,n,kind){
 function whaleThaw(g,ev,pos){const c=g.board[pos];if(!c||c.id!=='whale'||isProtected(g,pos))return;c.mod-=2;ev.push({t:'msg',pos,text:L('Dancer Whale: −2 (fine congelamento)','Dancer Whale: −2 (end of freeze)')});}
 function cardPts(g,pos){
   const c=g.board[pos];if(!c)return 0;
-  const fz=frozen(g,pos);
+  const fz=frozen(g,pos),im=fz&&!g.gio;   /* im = congelata con le regole Classic (immune alle aure, bonus sospesi) */
   /* bonus/malus "dinamici" come voci con una chiave (la sorgente): servono per il congelamento */
   const it={};
   const shield=()=>c.id==='metro'||isProtected(g,pos);   /* ignora i malus delle aure e dei collegamenti */
   for(const a of adj(pos)){const t=g.board[a];if(!t||frozen(g,a))continue;
-    if(t.owner===c.owner){if(t.id==='tower'&&!fz)it['T'+t.uid]=2;   /* aure (Tower, Tobacco): le carte congelate ne sono immuni */
+    if(t.owner===c.owner){if(t.id==='tower'&&!im)it['T'+t.uid]=2;   /* aure (Tower, Tobacco): le carte congelate ne sono immuni */
       if(t.id==='orchid'&&g.tn>=t.t+4)it['O'+t.uid]=1;}   /* Strange Orchid: dopo due turni interi */
-    if(t.owner!==c.owner&&t.id==='tobacco'&&!fz&&!shield())it['B'+t.uid]=-1;}       /* aura: vale per ogni carta avversaria adiacente, anche giocata dopo */
+    if(t.owner!==c.owner&&t.id==='tobacco'&&!im&&!shield())it['B'+t.uid]=-1;}       /* aura: vale per ogni carta avversaria adiacente, anche giocata dopo */
   if(c.id==='punk'&&g.ice[pos])it.punk=2;                    /* Punk Raider: casella congelata = +2 */
   if(c.id==='orchid'&&!fz&&g.tn>=c.t+4)it.self=1;            /* Strange Orchid: anche lei */
   for(const q of ORDER){const k=g.board[q];if(k&&k.id==='computer'&&k.owner===c.owner&&k.uid!==c.uid&&!frozen(g,q))it['C'+k.uid]=1;}   /* Rebellious Computer: +1 a tutte le tue altre carte (non a sé stesso) */
   /* Effetti legati a una carta sorgente (Lumber Mill: +2; Queen Bee, Carnivorous Plant: −2): durano finché la sorgente è in campo (e non congelata) */
   if(c.uid)for(const q of ORDER){const l=g.board[q];if(l&&l.tg&&l.tg.includes(c.uid)&&!frozen(g,q)){const k=LINK[l.id]||0;if(k>0||!shield())it['L'+l.uid]=k;}}
   let m=c.mod||0,b=0;
-  if(fz){   /* congelata: i bonus e malus precedenti al congelamento sono sospesi (nessun effetto, né positivo né negativo) e tornano alla fine del congelamento; contano solo quelli che arrivano dopo, quindi parte da 0 */
+  if(im){   /* congelata: i bonus e malus precedenti al congelamento sono sospesi (nessun effetto, né positivo né negativo) e tornano alla fine del congelamento; contano solo quelli che arrivano dopo, quindi parte da 0 */
     const ic=g.ice[pos];if(!ic.s)ic.s={};
     let sn=ic.s[c.uid];if(!sn)sn=ic.s[c.uid]={m:m,k:Object.keys(it)};
     m-=sn.m;
@@ -608,6 +617,7 @@ function previewSpec(g0,p,id,pos){
 }
 /* Hopeless Boy ancora in attesa a fine partita (es. giocato come penultima carta): esplode comunque prima del conteggio, colpendo da solo la carta avversaria adiacente più forte. */
 function endBooms(g,ev){
+  if(g.gio)return;
   for(const q of ORDER){
     const c=g.board[q];
     if(!c||c.id!=='hopeless'||c.t>=g.tn||frozen(g,q))continue;
@@ -641,19 +651,30 @@ function landDig(g,ev,p){
 /* Martin bloccato: dopo l'altra mossa del turno torna nella mano di chi scavava. */
 function giveBack(g,p){if(g.back===p){g.hands[p].push('martin');g.back=null;}}
 /* Fine di ogni turno (prima di passare la mano): veleno −1 alle carte (di chiunque) sulle posizioni avvelenate; Sweaty Penguin congela una posizione adiacente a caso. */
+/* Annoying Parasite in Gio Test (regole 0.49) */
+function parasiteGio(g,ev){
+  for(const q of ORDER){
+    const c=g.board[q];if(!c||c.id!=='parasite'||!c.ps||frozen(g,q))continue;
+    const tq=ORDER.find(x=>g.board[x]&&g.board[x].uid===c.ps);
+    if(!tq){c.ps=null;continue;}
+    ev.push({t:'msg',pos:tq,text:L('Annoying Parasite ruba 1 punto','Annoying Parasite steals 1 point')});
+    run(g,ev,()=>{if(hit(g,tq,1,'card')===true)c.mod+=1;});
+  }
+}
 function endTurnFx(g,ev){
   const p=g.turn;
   if(g.psn)run(g,ev,()=>{
     for(const q of ORDER){const c=g.board[q];
       if(c&&g.psn[q]&&g.psn[q].until>=g.tn&&hit(g,q,1,'state'))ev.push({t:'psn',pos:q,tick:1});}
   });
+  if(g.gio)parasiteGio(g,ev);
   for(const q of ORDER){
     const c=g.board[q];if(!c||c.id!=='penguin'||c.owner!==p||frozen(g,q))continue;
     const o=adj(q).filter(x=>!g.ice[x]);if(!o.length)continue;
     const x=o[Math.floor(Math.random()*o.length)];
     run(g,ev,()=>{g.ice[x]={until:g.tn+2,owner:p};ev.push({t:'ice',pos:x});});
   }
-  for(const q of ORDER){                       /* Annoying Parasite: dopo ogni turno ruba 1 punto alla carta scelta; l'effetto finisce se lui o la carta scelta vengono spostati o congelati */
+  if(!g.gio)for(const q of ORDER){                       /* Annoying Parasite: dopo ogni turno ruba 1 punto alla carta scelta; l'effetto finisce se lui o la carta scelta vengono spostati o congelati */
     const c=g.board[q];if(!c||c.id!=='parasite'||!c.ps)continue;
     const tq=ORDER.find(x=>g.board[x]&&g.board[x].uid===c.ps);
     if(!tq||c.pp!==q||c.pq!==tq||frozen(g,q)||frozen(g,tq)||cardPts(g,tq)<=0){c.ps=null;ev.push({t:'msg',pos:q,text:L('Annoying Parasite smette di rubare punti','Annoying Parasite stops stealing points')});continue;}
@@ -719,6 +740,7 @@ function advance(g,ev,resume){
 }
 /* Applica una mossa. Ritorna {g,ev} oppure {err}. */
 function applyMove(g0,p,m){
+  setRules(g0.gio);
   if(g0.over)return {err:L('La partita è finita','The game is over')};
   if(g0.turn!==p)return {err:L('Non è il tuo turno','It is not your turn')};
   const g=clone(g0),ev=[];g.passes=0;
@@ -1107,7 +1129,7 @@ function vMenu(){
    (S.noWrite?'<div class="bar bad">'+L('Con questo accesso non puoi giocare: serve il permesso di Contributor sull\'artefatto.','You cannot play with this access: Contributor permission on the artifact is required.')+'</div>':'')+
    (S.pickLvl?'<div class="menucol"><p style="margin:0;text-align:center">'+L('Scegli la difficoltà del bot','Choose the bot difficulty')+'</p><button class="btn pri" data-act="solo-easy">'+L('Facile','Easy')+'</button><button class="btn" data-act="solo-hard">'+L('Difficile','Hard')+'</button><button class="btn" data-act="solo-back">'+L('Indietro','Back')+'</button></div>'
    :'<div class="row" style="justify-content:center"><button class="btn sm'+(S.gio?'':' pri')+'" data-act="gm" data-gm="classic" aria-pressed="'+!S.gio+'">Classic</button><button class="btn sm'+(S.gio?' pri':'')+'" data-act="gm" data-gm="gio" aria-pressed="'+S.gio+'">Gio Test</button></div>'+
-     (S.gio?'<p class="dknote">'+L('Gio Test: chi finisce le carte passa il turno, la partita continua. Ognuno ha un Passa per partita.','Gio Test: whoever runs out of cards passes the turn, the match goes on. Each player has one Pass per match.')+'</p>':'')+
+     (S.gio?'<p class="dknote">'+L('Gio Test: chi finisce le carte passa il turno, la partita continua. Ognuno ha un Passa per partita. Le carte usano le regole di prima (v0.49).','Gio Test: whoever runs out of cards passes the turn, the match goes on. Each player has one Pass per match. Cards use the earlier rules (v0.49).')+'</p>':'')+
      '<div class="menucol"><button class="btn pri" data-act="host">Host</button><button class="btn" data-act="joinopen">Join</button><button class="btn" data-act="solo">'+L('Giocatore singolo','Single player')+'</button><button class="btn" data-act="deck">Deck</button><button class="btn" data-act="cards">Cards</button><button class="btn" data-act="comp">'+L('Compendio','Compendium')+'</button><button class="btn" data-act="rules">'+L('Regole','Rules')+'</button><button class="btn" data-act="lang">'+L('🌐 English','🌐 Italiano')+'</button></div>')+
    '<p class="dknote">'+(validDeck(myDeck())?L('Giochi con il tuo Deck.','You play with your Deck.'):L('Per giocare completa prima il tuo Deck (9 carte).','To play, first complete your Deck (9 cards).'))+'</p>'+
    (S.join?'<div class="row"><input id="codein" class="code" maxlength="5" placeholder="'+L('CODICE','CODE')+'" autocomplete="off" autocapitalize="characters" aria-label="'+L('Codice partita','Game code')+'"><button class="btn pri" data-act="join">'+L('Entra','Enter')+'</button></div>':'')+
@@ -1315,6 +1337,7 @@ function rulesIT(){
    '<div class="row"><button class="btn pri" data-act="rulesclose">Chiudi</button></div></div></div>';}
 function render(){
   let h='';
+  setRules(S.scr==='game'&&S.g?S.g.gio:S.gio);
   if(S.scr==='menu')h=vMenu();else if(S.scr==='lobby')h=vLobby();else if(S.scr==='game')h=vGame();else if(S.scr==='cards')h=vCards();else if(S.scr==='comp')h=vComp();else if(S.scr==='deck')h=vDeck();else h=vMsg();
   $('app').innerHTML=h+(S.rules?rulesH():'');
   const inp=$('codein');if(inp){inp.value=S.codeIn;}

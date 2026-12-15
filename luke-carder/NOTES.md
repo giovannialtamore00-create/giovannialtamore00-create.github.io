@@ -25,4 +25,11 @@
 - The Desktop `index.html` (v0.57) has no online play or Gio Test, so it was merged into `luke-carder/beta/`, not copied over it.
 - From Desktop: phone layout (one screen, upright and sideways), Compendium, move log button and end-of-game card list, Hopeless Boy explodes at the end of the game.
 - Fixed in the merge: on upright phones the Gio Test Pass button did not fit next to the hand; it now sits top right of the table.
-- Next Desktop update: start from the Beta file (v0.58), or it needs merging again.
+- Next Desktop update: start from the Beta file (v0.59), or it needs merging again.
+
+## Rules split by mode (v0.59, 2026-12-16)
+- Request: "put all new changes of beta branch into classic only keep gio test as separate."
+- Classic = all new card rules (0.48-0.58). Gio Test = card rules of v0.49 + its own skip/Pass rules. Layout, Compendium, move log and language are shared.
+- Gio Test differences: frozen cards still take auras and keep earlier bonuses; Annoying Parasite is worth 1 and stops only when one of the two cards is destroyed; Hopeless Boy does not explode at the end of the game.
+- In the code: `g.gio` switches the rules, `GIO_PT`/`GIO_FX` + `setRules()` switch card points and texts. A new rule change must be put behind `!g.gio` (and the old text in `GIO_FX`) to stay Classic only.
+- Checked against the old engines on the same moves: Gio Test = v0.49 (400 games), Classic = v0.58 (200 games), 0 differences.
