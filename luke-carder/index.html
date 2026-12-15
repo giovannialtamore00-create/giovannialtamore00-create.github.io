@@ -552,13 +552,20 @@ const EN={
  'Connessione…':'Connecting…',
  'Codice non trovato (o l\'host ha chiuso la pagina).':'Code not found (or the host closed the page).',
  'Connessione non riuscita (':'Connection failed (',
- '). Riprova.':'). Try again.'
+ '). Riprova.':'). Try again.',
+ 'Gio Test: chi finisce le carte passa il turno, la partita continua. Ognuno ha un Passa per partita.':'Gio Test: a player with no cards passes the turn and the match goes on. Each player gets one Pass per match.',
+ 'Hai già usato il tuo Passa':'You already used your Pass',
+ 'Usa il Passa':'Uses the Pass',
+ ' passi il turno':' pass the turn',
+ ' passa il turno':' passes the turn',
+ 'Passa (1)':'Pass (1)',
+ 'Passa usato':'Pass used'
 };
 function T(s){return LANG==='en'&&Object.prototype.hasOwnProperty.call(EN,s)?EN[s]:s;}
 
 
-/* Versione mostrata nel menu: 0.2 -> 0.3 -> ... -> 0.100 (si alza di 1 dopo ogni modifica al codice). Ultima: 0.48 = Host funziona anche la seconda volta, gli errori di rete mostrano il motivo; 0.47 = Giocatore singolo con Facile/Difficile e 2 mazzi bot nuovi; 0.46 = 10 nuove carte (Set 3) e trappola Spine −2; prima, 0.45 = tabella posizioni aggiornata con 3500 partite; i bot imparano dagli ultimi tornei. */
-const VERSION='0.48';
+/* Versione mostrata nel menu: 0.2 -> 0.3 -> ... -> 0.100 (si alza di 1 dopo ogni modifica al codice). Ultima: 0.49 = modalità Gio Test (senza carte si passa; un Passa a partita); 0.48 = Host funziona anche la seconda volta, gli errori di rete mostrano il motivo; 0.47 = Giocatore singolo con Facile/Difficile e 2 mazzi bot nuovi; 0.46 = 10 nuove carte (Set 3) e trappola Spine −2; prima, 0.45 = tabella posizioni aggiornata con 3500 partite; i bot imparano dagli ultimi tornei. */
+const VERSION='0.49';
 /* ================= CARTE (dati) ================= */
 const CARDS={
  panda:{n:'Hungry Panda',pt:4,fx:T('Può essere posizionata solo adiacente a una tua carta.')},
@@ -648,12 +655,13 @@ function validDeck(d){
   const c=deckCounts(d);return c.legendary===1&&c.rare===3&&c.common===5;
 }
 /* d0/d1: mazzi scelti dai giocatori (se validi); altrimenti mazzo casuale */
-function newGame(d0,d1){
+/* gio = modalità "Gio Test": finire le carte non chiude la partita (si passa) e ognuno ha un "Passa" per partita (skip). */
+function newGame(d0,d1,gio){
   const rnd=()=>randomDeck();
   const decks=[validDeck(d0)?shuffle(d0):rnd(),validDeck(d1)?shuffle(d1):rnd()];
   const hands=[decks[0].splice(0,3),decks[1].splice(0,3)];
   const first=Math.random()<.5?0:1;
-  return {tn:1,turn:first,first,decks,hands,gy:[[],[]],board:{},traps:{},ice:{},psn:{},blocks:{},digs:[null,null],nodraw:[0,0],passes:0,over:false,grp:0};
+  return {tn:1,turn:first,first,decks,hands,gy:[[],[]],board:{},traps:{},ice:{},psn:{},blocks:{},digs:[null,null],nodraw:[0,0],passes:0,over:false,grp:0,gio:!!gio,skip:gio?[1,1]:[0,0]};
 }
 const LINK={lumber:2,queen:-2,plant:-2};
 function isBlocked(g,pos){const c=g.board[pos];return !!g.blocks[pos]||(!!c&&c.id==='bears');}
@@ -895,7 +903,7 @@ function endGame(g,ev){
 function shouldEnd(g){
   if(g.jav)return false;                      /* prima l'avversario sceglie la carta da riprendere (Javelin Thrower) */
   if(g.digs&&(g.digs[0]||g.digs[1]))return false;
-  return ORDER.every(q=>g.board[q])||[0,1].some(i=>!g.hands[i].length&&!g.decks[i].length);
+  return ORDER.every(q=>g.board[q])||(!g.gio&&[0,1].some(i=>!g.hands[i].length&&!g.decks[i].length));   /* Gio Test: senza carte si passa (advance) */
 }
 /* Fine dello scavo: Martin compare sul campo e quel turno è consumato. */
 function landDig(g,ev,p){
@@ -1010,7 +1018,10 @@ function applyMove(g0,p,m){
     if(!hasMove(g,p)){g.passes=1;ev.push({t:'pass',p});advance(g,ev);}
     return {g,ev};
   }
-  if(m.type==='play'){
+  if(m.type==='skip'){                           /* Gio Test: "Passa", una volta per partita */
+    if(!g.gio||!g.skip[p])return {err:T('Hai già usato il tuo Passa')};
+    g.skip[p]=0;ev.push({t:'skip',p});
+  }else if(m.type==='play'){
     if(!g.hands[p].includes(m.card))return {err:T('Carta non in mano')};
     if(!legalPos(g,p,m.card).includes(m.pos))return {err:T('Posizione non valida')};
     g.hands[p].splice(g.hands[p].indexOf(m.card),1);   /* toglie una sola copia (possono esserci doppioni) */
@@ -1038,7 +1049,7 @@ function applyMove(g0,p,m){
     }
   }else return {err:T('Mossa sconosciuta')};
   giveBack(g,p);
-  cataPhase(g,ev);
+  if(m.type!=='skip')cataPhase(g,ev);           /* come il passaggio forzato: niente Catapurge */
   if(shouldEnd(g))endGame(g,ev);
   else advance(g,ev);
   return {g,ev};
@@ -1054,7 +1065,7 @@ function applyMove(g0,p,m){
    3. Un po' di rumore, per non essere sempre prevedibile. Non guarda mai la mano dell'avversario. */
 /* Stile del mazzo del bot in questa partita: 'gel' = Gelo e veleno (vedi planPot). */
 let BOT_STYLE=null;
-const BOT={top:6,samp:10,noise:.35,slip:.04,vW:.4};
+const BOT={top:6,samp:10,noise:.35,slip:.04,vW:.4,skipCost:2};   /* skipCost (provvisorio): di quanto il Passa deve battere una giocata (Gio Test) */
 /* Tabella posizione: bonus (in punti) per carta e tipo di casella (c=angolo, e=lato, m=centro), ricavata dai tornei dei bot
    (win rate della carta in quella casella meno il suo win rate medio, ridotto per i pochi dati). Si aggiorna con simulazioni/tab.js. */
 /*POS_B_START*/const POS_B={"bears":{"c":0.12,"e":-0.12,"m":-0.18},"icecream":{"c":0.33,"e":-0.26,"m":-0.31},"nerd":{"c":0,"e":0.02,"m":-0.1},"parrot":{"c":0.04,"e":-0.11,"m":0.13},"cata":{"c":0.14,"e":-0.18,"m":-0.26},"whale":{"c":0,"e":-0.12,"m":0.29},"fanuzzi":{"c":0.01,"e":0.19,"m":-0.5},"snowman":{"c":0.25,"e":-0.23,"m":-0.04},"metro":{"c":0.04,"e":0,"m":-0.05},"plant":{"c":-0.1,"e":0.12,"m":-0.27},"gargoyle":{"c":0,"e":0,"m":-0.07},"lumber":{"c":-0.06,"e":-0.13,"m":0.62},"spider":{"c":-0.14,"e":0.15,"m":-0.09},"tower":{"c":-0.06,"e":-0.22,"m":0.24},"queen":{"c":0.15,"e":-0.13,"m":-0.15},"puppy":{"c":-0.04,"e":-0.07,"m":0.29},"coffee":{"c":-0.4,"e":0.32,"m":-0.14},"wrestler":{"c":-0.02,"e":0.01,"m":0.05},"flower":{"c":0.15,"e":-0.19,"m":-0.02},"martin":{"c":0.23,"e":-0.51,"m":0.29},"javelin":{"c":0.08,"e":-0.09,"m":-0.22},"wall":{"c":0.1,"e":-0.07,"m":0.1},"smoker":{"c":0,"e":0.07,"m":-0.41},"napoleon":{"c":-0.18,"e":0.09,"m":0.03},"muddy":{"c":-0.25,"e":0.1,"m":0.01},"panda":{"c":0.07,"e":-0.03,"m":-0.1},"penguin":{"c":0.43,"e":-0.67,"m":-0.35},"octopus":{"c":0.06,"e":0.1,"m":-0.24},"punk":{"c":-0.1,"e":0.21,"m":-0.8},"turtle":{"c":0.04,"e":0.09,"m":-0.55},"flamingo":{"c":0.14,"e":-0.08,"m":-0.36},"atomic":{"c":0.21,"e":-0.18,"m":-0.27},"tobacco":{"c":-0.02,"e":0.1,"m":-0.18},"pope":{"c":0.63,"e":-0.34,"m":-0.3},"doll":{"c":-0.21,"e":0.5,"m":-0.37},"coral":{"c":0.05,"e":0.11,"m":-0.69},"hopeless":{"c":0.11,"e":0.01,"m":-0.63}};/*POS_B_END*/
@@ -1083,6 +1094,7 @@ function manualBias(g,p,id,pos){
   return b;
 }
 function moveBias(g,p,m){
+  if(m.type==='skip')return -BOT.skipCost;
   if(m.type!=='play')return 0;
   const t=POS_B[m.card];let b=(t?t[posCls(m.pos)]:0)+manualBias(g,p,m.card,m.pos);
   if(BOT_STYLE==='aura'&&m.card==='doll'&&m.targets&&m.targets[0])b+=m.targets[0]==='tower'?2:m.targets[0]==='lumber'?1.5:0;   /* riprendi prima la Tower, poi la Lumber Mill */
@@ -1291,7 +1303,7 @@ function botChoose(g){
     return best||{type:'boom',targets:[]};
   }
   const sc=[];
-  for(const m of genMoves(g,p)){
+  for(const m of genMoves(g,p).concat(g.skip&&g.skip[p]?[{type:'skip'}]:[])){
     const r=applyMove(g,p,m);if(r.err)continue;
     const v=settle(r.g,p);   /* con Javelin l'avversario sceglie la risposta peggiore per noi */
     sc.push({m,r,v,b:moveBias(g,p,m)});
@@ -1347,9 +1359,10 @@ function saveDeck(d){
 function selDeck(n){S.dsel=n;S.slots=S.decks[n].slice();lstore.set('lc_dsel',String(n));store.set('lc_dsel',String(n));S.pick=null;S.rm=null;}
 const myDeck=()=>S.slots.filter(Boolean);
 function loadMode(){const m=lstore.get('lc_gm')||store.get('lc_gm');return 'classic';}   /* modalità Random rimossa: si gioca sempre con il proprio Deck */
+const loadGio=()=>(lstore.get('lc_gm')||store.get('lc_gm'))==='gio';   /* modalità scelta nel menu: Classic o Gio Test */
 const PID=(()=>{let v=store.get('lc_pid');if(!v){v=Math.random().toString(36).slice(2,10)+Date.now().toString(36);store.set('lc_pid',v);}return v;})();
 const S={scr:'menu',code:null,idx:-1,doc:null,g:null,seq:0,unsubs:[],sel:null,pend:null,mode:null,anim:0,err:'',codeIn:'',join:false,
-  decks:loadDecks(),dsel:loadDsel(),slots:null,gm:loadMode(),pick:null,rm:null,confirmExit:false,gyView:null,hover:null,oppSeen:0,oppN:-1,oppGone:false,pingN:0,starting:false,noWrite:false,msg:'',solo:false,botBusy:false};
+  decks:loadDecks(),dsel:loadDsel(),slots:null,gm:loadMode(),gio:loadGio(),pick:null,rm:null,confirmExit:false,gyView:null,hover:null,oppSeen:0,oppN:-1,oppGone:false,pingN:0,starting:false,noWrite:false,msg:'',solo:false,botBusy:false};
 S.slots=S.decks[S.dsel].slice();
 let db=null;
 const $=id=>document.getElementById(id);
@@ -1367,7 +1380,9 @@ function vMenu(){
   return T('<div class="center"><h1>Luke Carder</h1><p>Gioco di carte 3x3 per due. Una partita, 1 contro 1.</p>')+
    (S.noWrite?T('<div class="bar bad">Con questo accesso non puoi giocare: serve il permesso di Contributor sull\'artefatto.</div>'):'')+
    (S.pickLvl?T('<div class="menucol"><p style="margin:0;text-align:center">Scegli la difficoltà del bot</p><button class="btn pri" data-act="solo-easy">Facile</button><button class="btn" data-act="solo-hard">Difficile</button><button class="btn" data-act="solo-back">Indietro</button></div>')
-   :T('<div class="menucol"><button class="btn pri" data-act="host">Host</button><button class="btn" data-act="joinopen">Join</button><button class="btn" data-act="solo">Giocatore singolo</button><button class="btn" data-act="deck">Deck</button><button class="btn" data-act="cards">Cards</button><button class="btn" data-act="rules">Regole</button></div>'))+
+   :'<div class="row" style="justify-content:center"><button class="btn sm'+(S.gio?'':' pri')+'" data-act="gm" data-gm="classic" aria-pressed="'+!S.gio+'">Classic</button><button class="btn sm'+(S.gio?' pri':'')+'" data-act="gm" data-gm="gio" aria-pressed="'+S.gio+'">Gio Test</button></div>'+
+     (S.gio?'<p class="dknote">'+T('Gio Test: chi finisce le carte passa il turno, la partita continua. Ognuno ha un Passa per partita.')+'</p>':'')+
+     T('<div class="menucol"><button class="btn pri" data-act="host">Host</button><button class="btn" data-act="joinopen">Join</button><button class="btn" data-act="solo">Giocatore singolo</button><button class="btn" data-act="deck">Deck</button><button class="btn" data-act="cards">Cards</button><button class="btn" data-act="rules">Regole</button></div>'))+
    '<div class="row" style="justify-content:center"><button class="btn sm" data-act="lang">'+(LANG==='en'?'🌐 Italiano':'🌐 English')+'</button></div>'+'<p class="dknote">'+(validDeck(myDeck())?T('Giochi con il tuo Deck.'):T('Per giocare completa prima il tuo Deck (9 carte).'))+'</p>'+
    (S.join?T('<div class="row"><input id="codein" class="code" maxlength="5" placeholder="CODICE" autocomplete="off" autocapitalize="characters" aria-label="Codice partita"><button class="btn pri" data-act="join">Entra</button></div>'):'')+
    '<div class="err">'+esc(S.err)+'</div><div class="ver">v. '+VERSION+'</div></div>';}
@@ -1479,7 +1494,8 @@ function vGame(){
       (S.solo?'':(S.doc&&S.doc['rm'+me]?T('<p style="margin:0">Aspetto che l\'avversario accetti di rigiocare…</p>'):S.doc&&S.doc['rm'+op]?T('<p style="margin:0">L\'avversario vuole rigiocare!</p>'):''))+
       '<div class="row">'+(S.solo||!(S.doc&&S.doc['rm'+me])?T('<button class="btn pri" data-act="rematch">Rigioca</button>'):'')+T('<button class="btn" data-act="menu">Torna al menu</button></div></div></div>');
   }
-  return '<div class="hd"><b class="t">Luke Carder</b>'+
+  const skipBtn=g.gio&&!g.over?'<button class="btn sm" data-act="skip"'+(my&&!S.anim&&!g.jav&&!g.boom&&g.skip[me]?'':' disabled')+'>'+(g.skip[me]?T('Passa (1)'):T('Passa usato'))+'</button>':'';
+  return '<div class="hd"><b class="t">Luke Carder'+(g.gio?' · Gio Test':'')+'</b>'+
     T('<span class="score">Tu <b class="a">')+score(g,me)+'</b> – <b class="b">'+score(g,op)+'</b> '+(S.solo?'Bot':T('Avv.'))+'</span>'+
     '<span class="turn'+(my?' mine':'')+'">'+(g.over?T('Partita finita'):my?T('Tocca a te'):(S.solo?T('Turno del bot'):T('Turno avversario')))+T(' · turno ')+g.tn+'</span><span class="sp"></span>'+
     T('<button class="btn sm" data-act="rules">Regole</button><button class="btn sm" data-act="exit">Esci</button></div>')+
@@ -1491,7 +1507,7 @@ function vGame(){
     '<div class="mid"><div class="gyrow"><button class="gy" data-act="gy" data-who="'+op+T('">Cimitero ')+(S.solo?T('del bot'):T('avversario'))+'<b>'+g.gy[op].length+'</b></button></div>'+
     '<div class="boardwrap"><div class="board">'+board+'</div></div>'+
     '<div class="gyrow"><button class="gy" data-act="gy" data-who="'+me+T('">Il tuo cimitero<b>')+g.gy[me].length+'</b></button></div></div>'+
-    prompt+'<div class="handrow"><div class="hand">'+hand+T('</div><div class="deck" title="Il tuo mazzo: non puoi vedere le carte dentro"><b>')+g.decks[me].length+T('</b>mazzo')+(!g.over&&noDraw(g,me)?T('<span style="font-size:9px;text-align:center">non peschi</span>'):'')+'</div></div></section></div>'+modal;
+    prompt+'<div class="handrow"><div class="hand">'+hand+T('</div><div class="deck" title="Il tuo mazzo: non puoi vedere le carte dentro"><b>')+g.decks[me].length+T('</b>mazzo')+(!g.over&&noDraw(g,me)?T('<span style="font-size:9px;text-align:center">non peschi</span>'):'')+'</div>'+skipBtn+'</div></section></div>'+modal;
 }
 /* Regole: finestra consultabile da menu e in partita */
 function rulesH(){
@@ -1548,6 +1564,7 @@ function logEv(e){
    case 'play':head(e.p);logAdd(cn(e.id)+' in '+e.pos);break;
    case 'dig':head(e.p);logAdd(T('Martin the Digger scava in ')+e.pos);break;
    case 'pass':head(e.p);logAdd(T('Nessuna mossa possibile: passa'));break;
+   case 'skip':head(e.p);logAdd(T('Usa il Passa'));break;
    case 'msg':logAdd((e.pos?e.pos+': ':'')+e.text);break;
    case 'trap':logAdd((e.k==='bomb'?T('Bomba'):e.k==='spike'?T('Spine'):T('Ragnatela'))+' in '+e.pos+(e.d?' ('+e.d+')':''));break;
    case 'ball':logAdd(T('Catapurge colpisce ')+e.pos+' (−1)');break;
@@ -1616,6 +1633,7 @@ async function playEv(e){
    case 'disarm':banner(T('Trappola disinnescata in ')+e.pos);fx(el,'flash');await sleep(600);break;
    case 'msg':banner(e.text);fx(el,'flash');await sleep(550);break;
    case 'pass':banner(who(e.p)+T(' non può giocare: passa il turno'));await sleep(900);break;
+   case 'skip':banner(who(e.p)+(e.p===S.idx?T(' passi il turno'):T(' passa il turno')));await sleep(900);break;
    case 'end':banner(T('Fine partita'));await sleep(500);break;
   }
 }
@@ -1768,7 +1786,7 @@ async function startGame(seq){
   const pd=s=>{try{return JSON.parse(s||'null');}catch(e){return null;}};
   const d=S.doc||{};
   const cl=d.mode==='classic';
-  try{await ref.update({gs:JSON.stringify(newGame(cl?pd(d.hdeck):null,cl?pd(d.gdeck):null)),es:'[]',seq:seq||1,status:'playing',by:-1,rm0:false,rm1:false});}
+  try{await ref.update({gs:JSON.stringify(newGame(cl?pd(d.hdeck):null,cl?pd(d.gdeck):null,d.gio)),es:'[]',seq:seq||1,status:'playing',by:-1,rm0:false,rm1:false});}
   catch(e){S.starting=false;S.rmGo=false;S.err=T('Impossibile avviare la partita');render();}
 }
 function startPings(){
@@ -1786,7 +1804,7 @@ async function doHost(){
     let code='';
     if(db===p2pDb){for(let i=0;i<6;i++){code=genCode();try{await P2P.host(code);break;}catch(e){if(i===5||e.code!=='unavailable-id')throw e;}}}
     else for(let i=0;i<6;i++){code=genCode();const s=await db.doc('games/'+code).get();if(!s.exists)break;}
-    await db.doc('games/'+code).set({code,hostId:PID,guestId:null,status:'waiting',seq:0,created:Date.now(),mode:S.gm,hdeck:S.gm==='classic'?JSON.stringify(myDeck()):null});
+    await db.doc('games/'+code).set({code,hostId:PID,guestId:null,status:'waiting',seq:0,created:Date.now(),mode:S.gm,gio:S.gio,hdeck:S.gm==='classic'?JSON.stringify(myDeck()):null});
     store.set('lc_game',code);S.idx=0;S.scr='lobby';watch(code);render();
   }catch(e){S.err=T('Non riesco a creare la partita (')+errWhy(e)+T('). Controlla la connessione e riprova.');render();}
 }
@@ -1859,7 +1877,7 @@ function startSolo(lvl){
   if(lvl)S.lvl=lvl;if(S.lvl!=='easy'&&S.lvl!=='hard')S.lvl='hard';
   cleanup();resetLocal();store.del('lc_game');S.pickLvl=false;
   S.solo=true;S.idx=0;S.code=null;S.err='';S.join=false;const pool=BOT_LEVELS[S.lvl],bd=S.gm==='classic'?pool[Math.floor(Math.random()*pool.length)]:null;BOT_STYLE=bd===GEL_DECK?'gel':bd===AURA_DECK?'aura':null;
-  S.g=newGame(S.gm==='classic'?myDeck():null,bd);S.seq=1;S.scr='game';
+  S.g=newGame(S.gm==='classic'?myDeck():null,bd,S.gio);S.seq=1;S.scr='game';
   render();
   toast((S.lvl==='easy'?T('Facile · '):T('Difficile · '))+T('Lancio di moneta: inizia ')+(S.g.first===0?T('tu'):T('il bot')));
   botTurn();
@@ -1918,7 +1936,8 @@ function act(a,el){
    case 'rulesclose':S.rules=false;render();break;
    case 'cards':S.scr='cards';S.err='';render();break;
    case 'deck':S.scr='deck';S.err='';S.pick=null;S.rm=null;S.hover=null;render();break;
-   case 'gm':S.gm=el.dataset.gm==='classic'?'classic':'random';lstore.set('lc_gm',S.gm);store.set('lc_gm',S.gm);S.err='';render();break;
+   case 'gm':S.gio=el.dataset.gm==='gio';lstore.set('lc_gm',el.dataset.gm);store.set('lc_gm',el.dataset.gm);S.err='';render();break;
+   case 'skip':if(myTurn()&&!S.g.jav&&!S.g.boom)submit({type:'skip'});break;
    case 'dslot':{const i=+el.dataset.i;
      if(S.slots[i]){S.rm=S.rm===i?null:i;S.pick=null;}      /* carta inserita: mostra "Rimuovi" */
      else{S.pick=S.pick===i?null:i;S.rm=null;}              /* spazio vuoto: elenco della rarità */

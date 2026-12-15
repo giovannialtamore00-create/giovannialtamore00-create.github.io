@@ -6,3 +6,8 @@
 
 ## Open ideas (not built yet)
 - 2026-12-08, user: "a friend had the same issue, dont we have a relay for this game". Option: own Cloudflare room server + TURN relay like BU BUS (`bu-bus-peer`, `bu-bus-turn`, see BU BUS docs/network.md), either shared with BU BUS or a separate copy for Luke Carder. Not decided.
+
+## Gio Test mode (v0.49, published 2026-12-15)
+- No cards left = you are passed over, the match goes on. One Pass per player per match.
+- It still ends on a full board, or when neither player can play.
+- Bot Pass: `BOT.skipCost` is a placeholder.
