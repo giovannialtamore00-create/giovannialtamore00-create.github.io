@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 300" role="img" aria-label="Odds &amp; Ends logo">
+  <defs>
+    <radialGradient id="bg" cx="50%" cy="45%" r="70%"><stop offset="0" stop-color="#26334a"/><stop offset="1" stop-color="#0d1118"/></radialGradient>
+  </defs>
+  <rect width="400" height="300" fill="url(#bg)"/>
+  <g stroke="#0d1118" stroke-width="3">
+    <g transform="translate(112 62) rotate(-14 40 56)"><rect width="80" height="112" rx="6" fill="#7a4a8c"/><rect x="8" y="8" width="64" height="14" fill="#e8dcc0"/><rect x="8" y="28" width="64" height="48" fill="#b79ac4"/><rect x="8" y="82" width="64" height="22" fill="#e8dcc0"/></g>
+    <g transform="translate(244 62) rotate(14 40 56)"><rect width="80" height="112" rx="6" fill="#2f7a4a"/><rect x="8" y="8" width="64" height="14" fill="#e8dcc0"/><rect x="8" y="28" width="64" height="48" fill="#8fc7a2"/><rect x="8" y="82" width="64" height="22" fill="#e8dcc0"/></g>
+    <g transform="translate(178 46)"><rect width="80" height="112" rx="6" fill="#c9852f"/><rect x="8" y="8" width="64" height="14" fill="#e8dcc0"/><rect x="8" y="28" width="64" height="48" fill="#ecc88a"/><rect x="8" y="82" width="64" height="22" fill="#e8dcc0"/></g>
+  </g>
+  <text x="200" y="228" text-anchor="middle" font-family="Georgia, serif" font-size="46" font-weight="bold" fill="#f1e7d0">Odds &amp; Ends</text>
+  <text x="200" y="258" text-anchor="middle" font-family="Georgia, serif" font-size="15" fill="#9fb0c8" letter-spacing="2">CUSTOM CARD FORMAT</text>
+</svg>
