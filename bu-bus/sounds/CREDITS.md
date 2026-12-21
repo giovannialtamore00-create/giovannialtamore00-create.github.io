@@ -54,3 +54,14 @@ radio/citta.mp3: Citta, the user's own song from the DRUNK game (platypus-site/d
 
 radio/lofi-1-late-bus.wav and radio/lofi-2-neon-espresso.wav: lo-fi hip hop tracks synthesised from scratch by tools/render-radio-lofi.mjs (no samples, ours), radio station 1 after Citta.
 radio/lofi-3-sunny-side-delivery.wav and radio/lofi-4-burger-rush.wav: upbeat versions (108 and 100 BPM), synthesised by tools/render-radio-lofi.mjs, radio station 1.
+
+## Gun recordings (FA1, 2026-12-12)
+From The Free Firearm Sound Library (Ben Jaszczak, Brian Nelson, Kevin Heras, Matthew Nanney), CC0, https://opengameart.org/content/the-free-firearm-sound-library . Near-distance single shots, trimmed, mono, converted to ogg.
+| File | Source | Used by |
+|---|---|---|
+| fa-tikka | Tikka T3 .30-06 bolt action, W_29P | Lo Spiedo |
+| fa-marlin | Marlin 336 .30-30 lever action, I_22P | Il Salepepe |
+| fa-ppq | Walther PPQ 9mm, X_39P | Il Censore |
+| fa-ruger22 | Ruger Mark III .22, R_35P | Il Coprifuoco |
+| fa-bersa | Bersa .380, F_47P | La Monetina |
+| fa-nova | Benelli Nova 12 gauge, O_21P (played at 0.8 speed) | La Lanciapatate |
