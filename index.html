@@ -319,9 +319,9 @@ footer{
   <main>
   <div class="grid">
     <div class="cab">
-      <a href="bu-bus/" aria-label="Play BU BUS in your browser"><div class="screen bubus"><img src="bu-bus-logo.svg" alt="BU BUS logo"></div></a>
+      <a href="#bubus-dl" class="dl-open" aria-label="Download BU BUS for Windows"><div class="screen bubus"><img src="bu-bus-logo.svg" alt="BU BUS logo"></div></a>
       <div class="cab-head">
-        <a class="cab-title" href="bu-bus/">BU BUS</a>
+        <a class="cab-title dl-open" href="#bubus-dl">BU BUS</a>
         <button class="cab-toggle dl" type="button" aria-expanded="false" aria-label="Download for Windows: show the download box">⬇ Download</button>
       </div>
       <div class="cab-tags">
@@ -332,7 +332,6 @@ footer{
       </div>
       <div class="cab-details" hidden>
         <div class="cab-desc">Crew a burger bus through a zombie-filled Milan with up to three friends. Host a game, share the room code, deliver burgers and survive the horde.</div>
-        <a class="cab-cta" href="bu-bus/">Play in your browser →</a>
         <form class="dl-gate" id="bubus-dl" autocomplete="off">
           <label class="cab-cta" for="bubus-code">Download for Windows: type the access code first</label>
           <div class="dl-row"><input id="bubus-code" type="text" placeholder="Access code" autocapitalize="characters" spellcheck="false"><button type="submit">Download →</button></div>
@@ -696,6 +695,14 @@ document.getElementById('bubus-dl').addEventListener('submit', async (e) => {
   if (h === '0EA4C0F3C81547A19B9C1495DE61832208DD4C6435DE418378ABA8B5991957F5'.toLowerCase()) { msg.textContent = 'Code accepted. Opening the download page...'; location.href = 'bu-bus-download.html'; }
   else msg.textContent = 'Wrong code. Ask the BU BUS crew for it.';
 });
+
+// BU BUS is only a Windows app: its picture and title open the download box.
+document.querySelectorAll('.dl-open').forEach((a) => a.addEventListener('click', (e) => {
+  e.preventDefault();
+  const btn = a.closest('.cab').querySelector('.cab-toggle');
+  if (btn.getAttribute('aria-expanded') !== 'true') btn.click();
+  document.getElementById('bubus-code').focus();
+}));
 
 document.addEventListener('click', e => {
   const btn = e.target.closest('.cab-toggle');
