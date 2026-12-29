@@ -333,8 +333,8 @@ footer{
       <div class="cab-details" hidden>
         <div class="cab-desc">Crew a burger bus through a zombie-filled Milan with up to three friends. Host a game, share the room code, deliver burgers and survive the horde.</div>
         <form class="dl-gate" id="bubus-dl" autocomplete="off">
-          <label class="cab-cta" for="bubus-code">Download for Windows: type the access code first</label>
-          <div class="dl-row"><input id="bubus-code" type="text" placeholder="Access code" autocapitalize="characters" spellcheck="false"><button type="submit">Download →</button></div>
+          <label class="cab-cta" for="bubus-code">Download for Windows: type your friend code first</label>
+          <div class="dl-row"><input id="bubus-code" type="text" placeholder="XXXX-XXXX-XXXX" autocapitalize="characters" spellcheck="false"><button type="submit">Download →</button></div>
           <div class="dl-msg" id="bubus-msg" role="status"></div>
         </form>
       </div>
@@ -686,14 +686,31 @@ footer{
   </footer>
 </div>
 <script>
-// BU BUS Windows download: the access code is asked first; only a hash of it is on the page. A light lock, like the app's own code screen.
+// BU BUS Windows download: each friend has their own code; the server checks it here and again when it hands over the installer.
+// The code goes to the download page through sessionStorage, never in the address.
+const BUBUS_SAY = {
+  403: 'Wrong code. Every friend has their own: ask the BU BUS crew for yours.',
+  429: 'Too many wrong codes. Try again in 10 minutes.',
+};
 document.getElementById('bubus-dl').addEventListener('submit', async (e) => {
   e.preventDefault();
   const msg = document.getElementById('bubus-msg');
+  const btn = e.target.querySelector('button');
   const code = document.getElementById('bubus-code').value.trim().toUpperCase();
-  const h = Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(code)))).map((b) => b.toString(16).padStart(2, '0')).join('');
-  if (h === '0EA4C0F3C81547A19B9C1495DE61832208DD4C6435DE418378ABA8B5991957F5'.toLowerCase()) { msg.textContent = 'Code accepted. Opening the download page...'; location.href = 'bu-bus-download.html'; }
-  else msg.textContent = 'Wrong code. Ask the BU BUS crew for it.';
+  if (!code) { msg.textContent = 'Type your friend code first.'; return; }
+  btn.disabled = true;
+  msg.textContent = 'Checking the code...';
+  try {
+    const r = await fetch('https://bu-bus-download.giovanni-altamore-00.workers.dev/check', {
+      method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ code }),
+    });
+    if (r.ok) {
+      sessionStorage.setItem('bubus-code', code);
+      msg.textContent = 'Code accepted. Opening the download page...';
+      location.href = 'bu-bus-download.html';
+    } else msg.textContent = BUBUS_SAY[r.status] || 'The code check is not working right now. Try again later.';
+  } catch { msg.textContent = 'Can\'t check the code. Check your internet and try again.'; }
+  btn.disabled = false;
 });
 
 // BU BUS is only a Windows app: its picture and title open the download box.

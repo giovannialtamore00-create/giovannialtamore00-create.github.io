@@ -12,7 +12,9 @@ main{max-width:680px;margin:0 auto}
 h1{font-family:'Press Start 2P','Courier New',monospace;font-size:20px;line-height:1.5;margin:0 0 8px}
 h2{font-size:16px;margin:28px 0 8px}
 p{color:var(--dim);margin:6px 0}
-.btn{display:inline-block;margin:16px 0;padding:14px 22px;background:var(--accent);color:#111;font-weight:700;text-decoration:none;border-radius:6px}
+.btn{display:inline-block;margin:16px 0;padding:14px 22px;background:var(--accent);color:#111;font-weight:700;text-decoration:none;border-radius:6px;border:0;font-family:inherit;font-size:inherit;cursor:pointer}
+.btn[hidden]{display:none}
+.btn:disabled{opacity:.5;cursor:default}
 .warn{background:#2a2412;border:2px solid var(--warn);border-radius:8px;padding:14px 16px;margin:20px 0}
 .warn b{color:var(--warn)}
 .warn p{color:var(--fg)}
@@ -27,9 +29,9 @@ a{color:var(--accent)}
 <body>
 <main>
 <h1>BU BUS<br>for Windows</h1>
-<p>Code accepted. Download the installer, then follow the steps below.</p>
-<a class="btn" id="dl" href="https://github.com/giovannialtamore00-create/bu-bus-the-game/releases/latest">⬇ Download the installer</a>
-<p class="small" id="dlinfo">If the button opens a GitHub page, click the file ending in <code>.exe</code> under "Assets".</p>
+<p>Download the installer, then follow the steps below.</p>
+<button class="btn" id="dl" type="button">⬇ Download the installer</button>
+<p class="small" id="dlinfo" role="status"></p>
 
 <div class="warn" role="alert">
 <p><b>⚠ Smart App Control warning.</b> Windows 11 may block the installer, because the app is not signed with a paid certificate. The game is safe; Windows just doesn't know it yet.</p>
@@ -42,7 +44,7 @@ a{color:var(--accent)}
 <li>If your browser says the file "isn't commonly downloaded", open the download menu, choose <b>Keep</b>, then <b>Keep anyway</b>.</li>
 <li>Double-click the file. If a blue <b>"Windows protected your PC"</b> box shows up, click <b>More info</b>, then <b>Run anyway</b>.</li>
 <li>Wait for the install to finish. BU BUS starts by itself and adds a shortcut to your desktop.</li>
-<li>The first time, type the access code you used on the website. You only do this once.</li>
+<li>The first time, type the same friend code, with the internet on. You only do this once.</li>
 <li>Play. The app updates itself when a new version is out.</li>
 </ol>
 
@@ -60,16 +62,32 @@ a{color:var(--accent)}
 <p class="small"><a href="./">← Back to Platypus</a></p>
 </main>
 <script>
-// Point the button straight at the newest installer; if GitHub can't be reached it stays on the releases page.
-fetch('https://api.github.com/repos/giovannialtamore00-create/bu-bus-the-game/releases/latest')
-  .then((r) => r.json())
-  .then((rel) => {
-    const a = (rel.assets || []).find((x) => /\.exe$/i.test(x.name));
-    if (!a) return;
-    document.getElementById('dl').href = a.browser_download_url;
-    document.getElementById('dlinfo').textContent = a.name + ' (' + Math.round(a.size / 1048576) + ' MB), version ' + rel.tag_name;
-  })
-  .catch(() => {});
+// The server gives a private link to the newest installer, only for a working friend code. The link stops working after a
+// few minutes, so it is asked for at the click. The code comes from the box on the Platypus page.
+const dl = document.getElementById('dl');
+const info = document.getElementById('dlinfo');
+const code = sessionStorage.getItem('bubus-code');
+const back = (why) => { info.innerHTML = why + ' <a href="./#bubus-dl">Type your friend code</a>'; };
+const SAY = { 403: 'This code does not work.', 429: 'Too many wrong codes. Wait 10 minutes.' };
+if (!code) { dl.hidden = true; back('You need a friend code to download BU BUS.'); }
+dl.addEventListener('click', async () => {
+  dl.disabled = true;
+  info.textContent = 'Getting the installer...';
+  try {
+    const r = await fetch('https://bu-bus-download.giovanni-altamore-00.workers.dev/download', {
+      method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ code }),
+    });
+    if (r.ok) {
+      const f = await r.json();
+      info.textContent = 'Downloading ' + f.name + ' (' + Math.round(f.size / 1048576) + ' MB), version ' + f.version;
+      const link = document.createElement('a');
+      link.href = f.url;
+      link.click();
+    } else if (SAY[r.status]) back(SAY[r.status]);
+    else info.textContent = 'The download is not working right now. Try again later.';
+  } catch { info.textContent = 'Can\'t reach the download. Check your internet and try again.'; }
+  dl.disabled = false;
+});
 </script>
 </body>
 </html>
