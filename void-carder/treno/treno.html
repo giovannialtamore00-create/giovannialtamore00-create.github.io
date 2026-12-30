@@ -1,0 +1,82 @@
+<!doctype html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Void Carder · Il treno</title>
+<style>
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;background:#050607;overflow:hidden;font-family:Georgia,'Times New Roman',serif;color:#ecdfc4;user-select:none}
+#c{position:fixed;inset:0;width:100%;height:100%;display:block}
+.hidden{display:none!important}
+#start{position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;background:radial-gradient(ellipse at center,rgba(8,6,16,.55),rgba(2,2,8,.9));z-index:5;cursor:pointer;text-align:center;padding:20px}
+#start h1{margin:0;font-weight:400;letter-spacing:.16em;font-size:min(8vw,56px);color:#f1d9a0;text-shadow:0 0 26px #8a52d8}
+#start h2{margin:.3em 0 1.2em;font-weight:400;letter-spacing:.5em;font-size:min(3vw,16px);color:#a98ee0}
+#start p{margin:.35em 0;font-size:min(3.6vw,17px);line-height:1.5;opacity:.9}
+#start b{color:#ffd978}
+#start .go{margin-top:1.4em;padding:.6em 1.6em;border:2px solid #b8893a;border-radius:4px;letter-spacing:.3em;color:#f1d9a0;font-size:20px}
+#hud{position:fixed;left:14px;top:12px;z-index:3;pointer-events:none;text-shadow:0 2px 6px #000}
+#loc{font-size:22px;letter-spacing:.06em;color:#f1d9a0}
+#loc small{display:block;font-size:12px;letter-spacing:.2em;opacity:.7;margin-top:2px}
+#hint{position:fixed;right:14px;bottom:10px;z-index:3;font-size:12px;opacity:.6;text-align:right;line-height:1.5;pointer-events:none;text-shadow:0 1px 4px #000}
+#cross{position:fixed;left:50%;top:50%;width:4px;height:4px;margin:-2px;border-radius:50%;background:rgba(255,255,255,.55);z-index:3;pointer-events:none}
+#map{position:fixed;left:14px;bottom:14px;z-index:3;background:rgba(8,6,14,.78);border:1px solid #6b5326;border-radius:6px;pointer-events:none}
+#map.big{left:50%;top:50%;bottom:auto;transform:translate(-50%,-50%);z-index:6}
+#dir{position:fixed;right:0;top:0;bottom:0;width:min(420px,92vw);z-index:7;background:rgba(10,8,16,.94);border-left:1px solid #6b5326;overflow-y:auto;padding:12px 14px 40px;font-size:13px;line-height:1.35}
+#dir h3{margin:14px 0 6px;font-size:12px;letter-spacing:.25em;font-weight:400;color:#b99cf0;text-transform:uppercase}
+#dir h2{margin:0 0 4px;font-size:18px;font-weight:400;color:#f1d9a0;letter-spacing:.12em}
+#dir .row{display:grid;grid-template-columns:128px 1fr 44px;gap:6px;align-items:center;margin:3px 0}
+#dir .row label{opacity:.85}
+#dir .row output{text-align:right;opacity:.7;font-variant-numeric:tabular-nums}
+#dir input[type=range]{width:100%;accent-color:#c9a24d}
+#dir select,#dir button,#dir textarea{font:inherit;font-size:13px;background:#1a1426;color:#ecdfc4;border:1px solid #6b5326;border-radius:4px;padding:4px 8px}
+#dir button{cursor:pointer}#dir button:hover{background:#b8893a;color:#140c06}
+#dir .btns{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0}
+#dir textarea{width:100%;height:80px;font-family:monospace;font-size:11px}
+#dir .mix{width:100%;border-collapse:collapse}
+#dir .mix td{padding:2px 3px;border-bottom:1px solid rgba(107,83,38,.25)}
+#dir .mix tr.cur td{background:rgba(185,156,240,.18)}
+#dir .mix td:first-child{white-space:nowrap;cursor:pointer;color:#f1d9a0;width:1%}
+#dir .mix input{width:100%;min-width:52px}
+#dir .chk{display:flex;gap:8px;align-items:center;margin:4px 0}
+#dir .note{opacity:.6;font-size:12px;margin:2px 0 6px}
+#dirbtn{position:fixed;right:12px;top:10px;z-index:4;font:inherit;font-size:13px;letter-spacing:.15em;color:#f1d9a0;background:rgba(8,6,14,.78);border:1px solid #b8893a;border-radius:4px;padding:6px 12px;cursor:pointer}
+#dirbtn:hover{background:#b8893a;color:#140c06}
+#toast{position:fixed;left:50%;top:14vh;transform:translateX(-50%);z-index:8;background:rgba(8,6,14,.85);border:1px solid #8a6cc8;border-radius:6px;padding:8px 16px;opacity:0;transition:opacity .4s;pointer-events:none}
+#toast.on{opacity:1}
+body.duel #hud,body.duel #cross,body.duel #hint,body.duel #map,body.duel #start,body.duel #toast{display:none!important}
+</style>
+</head>
+<body>
+<canvas id="c"></canvas>
+<div id="start">
+  <h1>VOID CARDER</h1><h2>IL TRENO</h2>
+  <p><b>W A S D</b> per camminare · <b>Maiusc</b> per correre · <b>mouse</b> per guardare (frecce se il mouse non si blocca)</p>
+  <p><b>E</b> per sederti · <b>F</b> per sfidare chi siede di fronte a te in cabina</p>
+  <p><b>M</b> mappa grande · <b>R</b> torna all’inizio · <b>Esc</b> libera il mouse</p>
+  <div class="go">SALI</div>
+</div>
+<div id="hud" class="hidden"><div id="loc"></div></div>
+<div id="cross" class="hidden"></div>
+<canvas id="map" width="560" height="150" class="hidden"></canvas>
+<div id="hint" class="hidden">WASD muovi · E siedi · F sfida<br>M mappa · R inizio · Esc libera il mouse</div>
+<button id="dirbtn" class="hidden">REGIA · Tab</button>
+<div id="dir" class="hidden"></div>
+<div id="toast"></div>
+<div id="load" style="position:fixed;left:0;right:0;bottom:6vh;text-align:center;z-index:9;pointer-events:none;opacity:.8">Carico il treno…</div>
+<script type="importmap">{"imports":{"three":"./vendor/three.module.js","three/addons/":"./vendor/addons/"}}</script>
+<!-- nell artefatto le texture dei modelli passano dagli <img> (blob:), non da fetch -->
+<script>window.createImageBitmap=undefined;</script>
+<!-- se il treno non parte, lo schermo dice perché invece di restare fermo su "Carico" -->
+<script>
+(function(){
+  function say(t){var e=document.getElementById('load');if(e)e.textContent=t;}
+  addEventListener('error',function(e){var f=e.target&&(e.target.src||e.target.href);say('Il treno non parte: '+(f?'non arriva '+String(f).split('/').pop():e.message||'errore')+'. Scendi e riprova.');},true);
+  addEventListener('unhandledrejection',function(e){say('Il treno non parte: '+((e.reason&&e.reason.message)||e.reason)+'. Scendi e riprova.');});
+  setTimeout(function(){var e=document.getElementById('load');if(e&&e.textContent==='Carico il treno…')say('Il treno non parte: il programma 3D non si è caricato. Scendi e riprova.');},30000);
+})();
+</script>
+<script src="audio.js"></script>
+<script type="module" src="treno.js"></script>
+</body>
+</html>
