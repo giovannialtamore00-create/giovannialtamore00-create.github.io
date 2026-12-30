@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 300">
+  <defs><radialGradient id="g" cx=".5" cy=".5" r=".5"><stop offset="0" stop-color="#34343a"/><stop offset="1" stop-color="#050506"/></radialGradient></defs>
+  <rect width="400" height="300" fill="#050506"/>
+  <ellipse cx="200" cy="165" rx="190" ry="125" fill="url(#g)"/>
+  <g fill="none" stroke="#4a4a52" stroke-width="1.5"><ellipse cx="96" cy="176" rx="14" ry="8"/><ellipse cx="300" cy="196" rx="17" ry="10"/><ellipse cx="262" cy="112" rx="9" ry="5"/><ellipse cx="136" cy="118" rx="7" ry="4"/></g>
+  <path d="M0 0H400V44C392 44 391 78 382 78S374 48 362 48 352 96 342 96 334 52 318 52 306 70 298 70 290 40 270 40 254 58 246 58 238 36 214 36 196 50 188 50 178 38 156 38 144 74 134 74 126 46 108 46 98 90 88 90 78 50 62 50 50 68 42 68 34 46 22 46 12 82 0 82Z" fill="#000"/>
+  <path d="M128 184C120 200 98 196 88 206 104 216 150 220 200 220S300 218 316 208C300 196 282 202 272 184Z" fill="#efeff4"/>
+  <path d="M148 206C140 150 158 100 200 100S260 150 252 206C240 214 232 204 222 208 212 216 204 206 192 210 180 216 172 204 148 206Z" fill="#fff"/>
+  <path d="M236 122C250 146 254 176 250 204" fill="none" stroke="#c4c4cc" stroke-width="5" stroke-linecap="round"/>
+  <ellipse cx="184" cy="150" rx="6" ry="12" fill="#0a0a0d"/><ellipse cx="212" cy="150" rx="6" ry="12" fill="#0a0a0d"/>
+  <g fill="#000"><path d="M300 170C300 136 322 122 340 122S382 138 380 174C366 184 312 184 300 170Z"/><path d="M22 160C22 130 40 118 54 118S90 134 88 164C74 172 32 172 22 160Z"/></g>
+  <g fill="#fff"><ellipse cx="326" cy="150" rx="3.5" ry="7"/><ellipse cx="342" cy="150" rx="3.5" ry="7"/><ellipse cx="56" cy="142" rx="3" ry="6"/><ellipse cx="70" cy="142" rx="3" ry="6"/></g>
+  <text x="200" y="266" text-anchor="middle" font-family="Georgia,'Times New Roman',serif" font-size="32" letter-spacing="3" fill="#efeff4">Light and Darkness</text>
+</svg>
