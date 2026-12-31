@@ -4,6 +4,7 @@ import * as THREE from './vendor/three.module.js';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { loadSofa } from './divano.js';
 import { createDuel } from './tavolo.js';
+import { createVR, LIGHT, lighten, cheap } from './vr.js';
 const SFX = window.SFX;
 const $ = id => document.getElementById(id);
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v)), lerp = (a, b, t) => a + (b - a) * t, rand = (a, b) => a + Math.random() * (b - a);
@@ -94,7 +95,7 @@ function roomMat(rid, key) {
   const d = MATDEF[key]; let m;
   if (key === 'lamp') m = new THREE.MeshBasicMaterial({ color: 0xffe2b0 });
   else m = new THREE.MeshStandardMaterial({ map: d.map ? TEX[d.map] : null, color: d.color || 0xffffff, roughness: d.rough ?? .7, metalness: d.metal ?? 0 });
-  m.userData = { key, room: rid, base: new THREE.Color(d.color || 0xffffff) }; RM.set(id, m); return m;
+  m = cheap(m); m.userData = { key, room: rid, base: new THREE.Color(d.color || 0xffffff) }; RM.set(id, m); return m;
 }
 
 /* ===================== costruttore di geometria (scatole unite per stanza e materiale) ===================== */
@@ -393,24 +394,25 @@ const loadEl = document.getElementById('load'), LOADS = 11; let loaded = 0;
 const soft = (p, name, msg) => Promise.race([p, new Promise((_, no) => setTimeout(() => no(new Error('tempo scaduto')), 45000))])
   .catch(e => { console.warn(name + ' ' + msg, e); return null; })
   .finally(() => { if (loaded < LOADS && loadEl.isConnected) loadEl.textContent = `Carico il treno… ${++loaded}/${LOADS}`; });
-const glb = f => new GLTFLoader().loadAsync(`assets/${f}.glb`);
+const VRGLB = ['poltrona', 'lampada', 'tavolino', 'bar', 'lavandino', 'specchio', 'tenda', 'Bonsai/bonsai_anomalo'];   /* copie leggere per il visore (tools/modelli-leggeri.mjs) */
+const glbUrl = f => `assets/${LIGHT && VRGLB.includes(f) ? 'vr/' : ''}${f}.glb`, glb = f => new GLTFLoader().loadAsync(glbUrl(f));
 loadEl.textContent = `Carico il treno… 0/${LOADS}`;
-const pChair = soft(glb('poltrona').then(g => { g.scene.traverse(o => { if (o.isMesh) { const m = o.material; m.normalMap = null; m.metalness = 0; m.metalnessMap = null; m.roughness = .7; m.roughnessMap = null; m.side = THREE.FrontSide; m.needsUpdate = true; } }); return g.scene; }), 'poltrona', 'non caricata');
-const pSofa = soft(loadSofa(), 'divanetto', 'non creato');
-const pLamp = soft(glb('lampada').then(g => { g.scene.traverse(o => { if (o.isMesh && o.material.name === 'BronzoAnticato') { o.material.metalness = .25; } }); return g.scene; }), 'lampada', 'non caricata');
-const pTable = soft(glb('tavolino').then(g => g.scene), 'tavolino', 'non caricato');
-const pBar = soft(glb('bar').then(g => g.scene), 'bar', 'non caricato');
+const pChair = soft(glb('poltrona').then(g => { g.scene.traverse(o => { if (o.isMesh) { const m = o.material; m.normalMap = null; m.metalness = 0; m.metalnessMap = null; m.roughness = .7; m.roughnessMap = null; m.side = THREE.FrontSide; m.needsUpdate = true; } }); return lighten(g.scene); }), 'poltrona', 'non caricata');
+const pSofa = soft(loadSofa(glbUrl('poltrona')),'divanetto', 'non creato');
+const pLamp = soft(glb('lampada').then(g => { g.scene.traverse(o => { if (o.isMesh && o.material.name === 'BronzoAnticato') { o.material.metalness = .25; } }); return lighten(g.scene); }), 'lampada', 'non caricata');
+const pTable = soft(glb('tavolino').then(g => lighten(g.scene)), 'tavolino', 'non caricato');
+const pBar = soft(glb('bar').then(g => lighten(g.scene)), 'bar', 'non caricato');
 /* divanetto del salone bar: la poltrona allargata (divano.js), schiena alla parete */
 /* tavolino 3D (assets/tavolino.glb, 0,80 x 0,60 x 0,64 m, origine al centro sul pavimento). Se non si carica restano i tavolini a scatole. */
 /* angolo bar 3D (assets/bar.glb, ~2,9 x 1,8 x 2,3 m, origine a terra al centro del retrobanco, retro contro il muro, fronte verso +Z). Se non si carica resta il bancone a scatole. */
 /* arredi del bagno (bagno.js → assets/*.glb): ottone meno metallico e specchio chiaro, perché senza mappa ambientale il metallo puro resterebbe nero */
 const WCM = {};
-const pWc = Promise.all([['toilet', 'gabinetto'], ['sink', 'lavandino'], ['mirror', 'specchio'], ['island', 'bancone'], ['wall', 'bancone-muro'], ['curtain', 'tenda']].map(async ([k, f]) => { WCM[k] = await soft(glb(f).then(g => { g.scene.traverse(o => { if (!o.isMesh) return; const m = o.material; if (m.name === 'OttoneDorato') { m.metalness = .35; m.roughness = .4; m.emissive.set(0x1a1204); } else if (m.name === 'VetroForno') { m.emissive.set(0x06090b); } else if (m.name === 'Display') { m.emissive.set(0x2fd0b8); } else if (m.name === 'AcciaioInox') { m.metalness = .25; m.emissive.set(0x202224); } else if (m.name === 'Antracite' || m.name === 'Calcestruzzo') { m.emissive.set(0x0c0d0e); } else if (m.name === 'LegnoMassello') { m.emissive.set(0x1a1108); } else if (m.name === 'FerroNero') { m.metalness = .15; m.emissive.set(0x0a0a0b); } else if (m.name === 'CeramicaBianca') { m.roughness = .5; m.emissive.set(0x4a4944); } else if (m.name === 'VelluttoBordeaux') { m.emissive.set(0x2a0508); } else if (m.name === 'Passamaneria') { m.metalness = .3; m.emissive.set(0x1a1204); } else if (m.name === 'SpecchioVetro') { m.metalness = 0; m.roughness = .08; m.color.set(0x9db8b2); m.emissive.set(0x0f1f1b); } }); return g.scene; }), f, 'non caricato'); }));
+const pWc = Promise.all([['toilet', 'gabinetto'], ['sink', 'lavandino'], ['mirror', 'specchio'], ['island', 'bancone'], ['wall', 'bancone-muro'], ['curtain', 'tenda']].map(async ([k, f]) => { WCM[k] = await soft(glb(f).then(g => { g.scene.traverse(o => { if (!o.isMesh) return; const m = o.material; if (m.name === 'OttoneDorato') { m.metalness = .35; m.roughness = .4; m.emissive.set(0x1a1204); } else if (m.name === 'VetroForno') { m.emissive.set(0x06090b); } else if (m.name === 'Display') { m.emissive.set(0x2fd0b8); } else if (m.name === 'AcciaioInox') { m.metalness = .25; m.emissive.set(0x202224); } else if (m.name === 'Antracite' || m.name === 'Calcestruzzo') { m.emissive.set(0x0c0d0e); } else if (m.name === 'LegnoMassello') { m.emissive.set(0x1a1108); } else if (m.name === 'FerroNero') { m.metalness = .15; m.emissive.set(0x0a0a0b); } else if (m.name === 'CeramicaBianca') { m.roughness = .5; m.emissive.set(0x4a4944); } else if (m.name === 'VelluttoBordeaux') { m.emissive.set(0x2a0508); } else if (m.name === 'Passamaneria') { m.metalness = .3; m.emissive.set(0x1a1204); } else if (m.name === 'SpecchioVetro') { m.metalness = 0; m.roughness = .08; m.color.set(0x9db8b2); m.emissive.set(0x0f1f1b); } }); return lighten(g.scene); }), f, 'non caricato'); }));
 const CHAIR = await pChair, SOFA = await pSofa, TABLE = await pTable, BARM = await pBar;
 LAMPM = await pLamp; await pWc;
 /* bonsai (assets/Bonsai/bonsai_anomalo.glb): misure ignote, quindi lo scalo a un'altezza voluta e lo appoggio sul piano (y=0) centrato sull'origine */
-const loadBonsai = () => new GLTFLoader().loadAsync('assets/Bonsai/bonsai_anomalo.glb').then(g => {
-  const s = g.scene, b = new THREE.Box3().setFromObject(s), c = b.getCenter(new THREE.Vector3()), h = b.max.y - b.min.y;
+const loadBonsai = () => glb('Bonsai/bonsai_anomalo').then(g => {
+  const s = lighten(g.scene), b = new THREE.Box3().setFromObject(s), c = b.getCenter(new THREE.Vector3()), h = b.max.y - b.min.y;
   const w = new THREE.Group(); s.position.set(-c.x, -b.min.y, -c.z); w.add(s); w.scale.setScalar(.65 / h); return w;
 }).catch(e => { console.warn('bonsai non caricato', e); return null; });
 function placeBar(x, z) {
@@ -508,7 +510,7 @@ CARS.forEach(c => { c.cabins = cabinInfo.filter(k => k.car === c.i); });
 
 /* ===================== luci: un gruppo di luci puntiformi che segue il giocatore ===================== */
 const hemi = new THREE.HemisphereLight(0xc8d0ff, 0x4a3426, G.amb); scene.add(hemi);
-const POOL = Array.from({ length: 12 }, () => { const l = new THREE.PointLight(0xffe0b0, 0, 6, 2); scene.add(l); return l; });
+const POOL = Array.from({ length: LIGHT ? 6 : 12 }, () => { const l = new THREE.PointLight(0xffe0b0, 0, 6, 2); scene.add(l); return l; });
 const warm = new THREE.Color(1, .72, .46), neutral = new THREE.Color(1, .88, .7), cool = new THREE.Color(.62, .78, 1), tmpC = new THREE.Color();
 const tintColor = (t, out) => out.copy(neutral).lerp(t >= 0 ? warm : cool, Math.abs(t));
 function applyRoom(id) {
@@ -544,8 +546,9 @@ function updatePlayer(dt) {
   const K = P.seat ? { ArrowLeft: keys.ArrowLeft, ArrowRight: keys.ArrowRight, ArrowUp: keys.ArrowUp, ArrowDown: keys.ArrowDown } : keys;   /* da seduto non si cammina */
   const f = (K.KeyW ? 1 : 0) - (K.KeyS ? 1 : 0), s = (K.KeyD ? 1 : 0) - (K.KeyA ? 1 : 0);
   if (K.ArrowLeft) P.yaw -= 1.8 * dt; if (K.ArrowRight) P.yaw += 1.8 * dt; if (K.ArrowUp) P.pitch = clamp(P.pitch + 1.2 * dt, -1.4, 1.4); if (K.ArrowDown) P.pitch = clamp(P.pitch - 1.2 * dt, -1.4, 1.4);
-  const sp = (K.ShiftLeft || K.ShiftRight ? G.run : G.walk), fx = Math.cos(P.yaw), fz = Math.sin(P.yaw), rx = -fz, rz = fx;
+  const sp = (K.ShiftLeft || K.ShiftRight || P.move?.run ? G.run : G.walk), fx = Math.cos(P.yaw), fz = Math.sin(P.yaw), rx = -fz, rz = fx;
   let mx = fx * (K.KeyW ? 1 : 0) - fx * (K.KeyS ? 1 : 0) + rx * s, mz = fz * (K.KeyW ? 1 : 0) - fz * (K.KeyS ? 1 : 0) + rz * s; const l = Math.hypot(mx, mz) || 1; mx = mx / l * sp * (f || s ? 1 : 0); mz = mz / l * sp * (f || s ? 1 : 0);
+  if (P.move && !P.seat) { mx = (fx * P.move.y + rx * P.move.x) * sp; mz = (fz * P.move.y + rz * P.move.x) * sp; }   /* levetta del visore (vr.js) */
   const tx = P.x + mx * dt, tz = P.z + mz * dt;
   if (!blocked(tx, P.z)) P.x = tx; if (!blocked(P.x, tz)) P.z = tz;
   P.x = clamp(P.x, .3, TRAIN_L - .3); P.z = clamp(P.z, -6, 6);
@@ -633,11 +636,11 @@ function buildDirIfNeeded() { if (!dir.dataset.built) { buildDir(); dir.dataset.
 /* ===================== input ===================== */
 let started = false;
 function lock() { try { const p = canvas.requestPointerLock?.(); if (p && p.catch) p.catch(() => { }); } catch (e) { } }
-function startNow() {
+function startNow(noLock) {
   if (started) return; started = true; $('start').classList.add('hidden'); ['hud', 'cross', 'hint'].forEach(i => $(i).classList.remove('hidden'));
-  SFX.init(); SFX.startAmbient(); SFX.drone(.03); lock();
+  SFX.init(); SFX.startAmbient(); SFX.drone(.03); if (noLock !== true) lock();
 }
-$('start').onclick = startNow;
+$('start').onclick = () => startNow();
 $('dirbtn').onclick = () => toggleDir();
 canvas.addEventListener('click', () => { if (started && !P.locked && !duel.active) lock(); });
 document.addEventListener('pointerlockchange', () => { P.locked = document.pointerLockElement === canvas; });
@@ -682,7 +685,7 @@ function updateSitHint() {
 }
 window.addEventListener('keyup', e => { keys[e.code] = false; });
 window.addEventListener('wheel', e => { if (P.top) G.topH = clamp(G.topH + e.deltaY * .02, 5, 45); }, { passive: true });
-function resize() { renderer.setSize(innerWidth, innerHeight, false); camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix(); }
+function resize() { if (renderer.xr.isPresenting) return; renderer.setSize(innerWidth, innerHeight, false); camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix(); }
 window.addEventListener('resize', resize); resize();
 
 /* ===================== marcatore del giocatore (vista dall'alto) ===================== */
@@ -690,22 +693,27 @@ const marker = new THREE.Mesh(new THREE.ConeGeometry(.28, .7, 12), new THREE.Mes
 
 /* ===================== ciclo ===================== */
 for (const id of ROOM_ORDER) applyRoom(id); applyGlobals();
-let last = performance.now(), fpsT = 0;
+let last = performance.now(), fpsT = 0, frameN = 0;
 function tick() {
-  if (paused) { last = performance.now(); requestAnimationFrame(tick); return; }
+  if (paused) { last = performance.now(); return; }
   const now = performance.now(), dt = Math.min((now - last) / 1000, .1); last = now;
-  const spd = G.speed / 90; winT += dt * (G.speed > 0 ? 1 : 0); drawScenery(0, spd); drawScenery(1, spd); drawRear(spd);
+  const spd = G.speed / 90; winT += dt * (G.speed > 0 ? 1 : 0); frameN++;
+  if (!LIGHT) { drawScenery(0, spd); drawScenery(1, spd); drawRear(spd); }
+  else if (frameN % 3 < 2) drawScenery(frameN % 3, spd); else if (P.x > CARS[4].X0 - 10) drawRear(spd);   /* visore da solo: un paesaggio per fotogramma */
+  if (vr.on) vr.before(dt);
   if (started) updatePlayer(dt);
+  if (vr.on) vr.after(dt);
   labelsVisible();
-  if (P.top) {
+  if (vr.on) marker.visible = false;                                                   /* in VR la camera segue la testa vera */
+  else if (P.top) {
     camera.up.set(0, 0, -1); camera.position.set(P.x, G.topH, P.z + .001); camera.lookAt(P.x, 0, P.z); marker.visible = true; marker.position.set(P.x, 2.2, P.z); marker.rotation.set(0, 0, 0); marker.rotation.z = -Math.PI / 2; marker.rotation.y = -P.yaw;
     marker.rotation.set(0, -P.yaw, -Math.PI / 2, 'YXZ');
   } else {
     camera.up.set(0, 1, 0); marker.visible = false; camera.position.set(P.x, P.eyeY, P.z); camera.rotation.set(P.pitch, -P.yaw - Math.PI / 2, 0, 'YXZ');
   }
-  updatePeer(dt); updateSitHint(); updatePool(); if (duel.active) duel.frame(dt); else drawMap();
+  updatePeer(dt); updateSitHint(); updatePool(); if (duel.active) duel.frame(dt); else if (!vr.on) drawMap();
   if (dirOpen && dir.curSliders) { const r = P.room; $('curname') && ($('curname').textContent = r ? r.name : '—'); if (r && dir.lastRoom !== r.id) { dir.lastRoom = r.id; dir.curSliders.lamp.set(r.lamp); dir.curSliders.amb.set(r.amb); dir.curSliders.tint.set(r.tint); for (const id of ROOM_ORDER) mixRows[id]?.tr.classList.toggle('cur', id === r.id); } }
-  renderer.render(scene, camera); requestAnimationFrame(tick);
+  renderer.render(scene, camera);
 }
 function labelsVisible() { const v = P.top && G.labels; LABELS.forEach(l => l.visible = v); }
 buildDirIfNeeded();
@@ -743,6 +751,7 @@ function duelHud(on) {
 }
 function showDuel(v) {
   if (!duel.active) {
+    vr.exit();                                                                       /* per ora la partita si gioca sullo schermo */
     if (!started) startNow();
     if (!P.seat) {                                                                   /* rientro a partita in corso: ci si rimette al proprio posto */
       const s = SEATS[mySeat] || SEATS.find((q, i) => q.cab && i !== peerSeat); if (!s) return;
@@ -757,13 +766,22 @@ setInterval(() => { if (started && !paused) send({ t: 'state', s: myState() }); 
 window.addEventListener('message', e => {
   const m = e.data; if (e.source !== window.parent || !m || !m.treno) return;
   if (m.t === 'peer') { if (!m.s && duel.active) return; peer = m.s; peerSeat = m.s ? m.s.seat : -1; if (m.s) setName(m.name || 'Amico'); }
-  if (m.t === 'pause') { paused = !!m.v; for (const k in keys) keys[k] = false; if (started) SFX.setMuted(paused); if (paused) document.exitPointerLock?.(); else resize(); }
+  if (m.t === 'pause') { paused = !!m.v; for (const k in keys) keys[k] = false; if (started) SFX.setMuted(paused); if (paused) { document.exitPointerLock?.(); vr.exit(); } else resize(); }
   if (m.t === 'duel') showDuel(m.v);
   if (m.t === 'noduel' && duel.active) { duel.hide(); duelHud(false); }
   if (m.t === 'ev') duel.event(m.e);
   if (m.t === 'spawn') { P.x = SPAWN.x + (m.side ? 1.2 : 0); P.z = SPAWN.z; }
 });
+/* ===================== visore (vr.js) ===================== */
+const vr = createVR({
+  renderer, scene, camera, P, G, CARS, CAR_L, GAP, SOLIDS, DOORS, doorSolid, blocked, seatNear, toggleSit, keep: [avatar, marker, ...LABELS, ...DOORS.map(d => d.m)],
+  onStart() { toggleDir(false); document.exitPointerLock?.(); for (const k in keys) keys[k] = false; },
+  onEnd() { setTimeout(() => { resize(); applyGlobals(); }, 0); }                    /* dopo che three ha chiuso la sessione */
+});
+const vrBtn = $('vrbtn'), vrCheck = () => vr.supported().then(ok => vrBtn.classList.toggle('hidden', !ok));
+vrBtn.onclick = () => { startNow(true); vrBtn.blur(); vr.enter().catch(e => { console.warn('VR', e); toast('Il visore non risponde: ' + e.message); }); };
+vrCheck(); navigator.xr?.addEventListener?.('devicechange', vrCheck);                 /* visore collegato al PC dopo aver aperto la pagina */
 document.getElementById('load').remove();
 send({ t: 'ready' });
-window.__map = { SEATS, toggleSit, keys, blocked, updatePlayer, P, G, ROOMS, CARS, SOLIDS, DOORS, LAMPS, scene, camera, renderer, teleport, toggleDir, startNow };
-tick();
+window.__map = { SEATS, toggleSit, keys, blocked, updatePlayer, P, G, ROOMS, CARS, SOLIDS, DOORS, LAMPS, scene, camera, renderer, teleport, toggleDir, startNow, vr };
+renderer.setAnimationLoop(tick);

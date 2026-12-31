@@ -2307,7 +2307,7 @@ function trainOpen(code,me){
   trainClose();
   const T=S.train={code,me,doc:null,peer:null,peerN:-1,peerSeen:0,s:null,want:false,lastGame:null,n:0,sent:'',sentAt:0,busy:false,starting:false,unsubs:[]};
   const d=document.createElement('div');d.id='train';
-  d.innerHTML='<iframe id="trframe" src="treno/treno.html" title="'+L('Il treno','The train')+'" allow="autoplay; fullscreen"></iframe><div id="trbox"></div><div id="trask"></div>';
+  d.innerHTML='<iframe id="trframe" src="treno/treno.html" title="'+L('Il treno','The train')+'" allow="autoplay; fullscreen; xr-spatial-tracking"></iframe><div id="trbox"></div><div id="trask"></div>';
   document.body.appendChild(d);
   d.addEventListener('click',e=>{const b=e.target.closest('[data-tr]');if(!b)return;
     if(b.dataset.tr==='exit')trainExit();
