@@ -5,6 +5,7 @@ import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { loadSofa } from './divano.js';
 import { createDuel } from './tavolo.js';
 import { createVR, LIGHT, lighten, cheap } from './vr.js';
+import { createVRTable } from './vrtavolo.js';
 const SFX = window.SFX;
 const $ = id => document.getElementById(id);
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v)), lerp = (a, b, t) => a + (b - a) * t, rand = (a, b) => a + Math.random() * (b - a);
@@ -711,7 +712,7 @@ function tick() {
   } else {
     camera.up.set(0, 1, 0); marker.visible = false; camera.position.set(P.x, P.eyeY, P.z); camera.rotation.set(P.pitch, -P.yaw - Math.PI / 2, 0, 'YXZ');
   }
-  updatePeer(dt); updateSitHint(); updatePool(); if (duel.active) duel.frame(dt); else if (!vr.on) drawMap();
+  updatePeer(dt); updateSitHint(); updatePool(); if (vr.on) vrTable.frame(); if (duel.active) duel.frame(dt); else if (!vr.on) drawMap();
   if (dirOpen && dir.curSliders) { const r = P.room; $('curname') && ($('curname').textContent = r ? r.name : '—'); if (r && dir.lastRoom !== r.id) { dir.lastRoom = r.id; dir.curSliders.lamp.set(r.lamp); dir.curSliders.amb.set(r.amb); dir.curSliders.tint.set(r.tint); for (const id of ROOM_ORDER) mixRows[id]?.tr.classList.toggle('cur', id === r.id); } }
   renderer.render(scene, camera);
 }
@@ -751,13 +752,12 @@ function duelHud(on) {
 }
 function showDuel(v) {
   if (!duel.active) {
-    vr.exit();                                                                       /* per ora la partita si gioca sullo schermo */
     if (!started) startNow();
     if (!P.seat) {                                                                   /* rientro a partita in corso: ci si rimette al proprio posto */
       const s = SEATS[mySeat] || SEATS.find((q, i) => q.cab && i !== peerSeat); if (!s) return;
       P.seat = { ...s, px: s.x - Math.sin(s.ry) * .08, pz: s.z - Math.cos(s.ry) * .08 }; P.x = P.seat.px; P.z = P.seat.pz; P.yaw = Math.atan2(Math.cos(s.ry), Math.sin(s.ry)); P.pitch = -.08;
     }
-    mySeat = SEATS.findIndex(q => q.x === P.seat.x && q.z === P.seat.z); duelHud(true);
+    mySeat = SEATS.findIndex(q => q.x === P.seat.x && q.z === P.seat.z); duelHud(true); vr.face();
   }
   duel.show(v, P.seat);
 }
@@ -768,20 +768,22 @@ window.addEventListener('message', e => {
   if (m.t === 'peer') { if (!m.s && duel.active) return; peer = m.s; peerSeat = m.s ? m.s.seat : -1; if (m.s) setName(m.name || 'Amico'); }
   if (m.t === 'pause') { paused = !!m.v; for (const k in keys) keys[k] = false; if (started) SFX.setMuted(paused); if (paused) { document.exitPointerLock?.(); vr.exit(); } else resize(); }
   if (m.t === 'duel') showDuel(m.v);
-  if (m.t === 'noduel' && duel.active) { duel.hide(); duelHud(false); }
+  if (m.t === 'noduel' && duel.active) { duel.hide(); duelHud(false); vr.face(); }
+  if (m.t === 'ui') vrTable.ui(m.u);                                                   /* testi e tasti della pagina, per i pannelli in VR */
   if (m.t === 'ev') duel.event(m.e);
   if (m.t === 'spawn') { P.x = SPAWN.x + (m.side ? 1.2 : 0); P.z = SPAWN.z; }
 });
 /* ===================== visore (vr.js) ===================== */
 const vr = createVR({
-  renderer, scene, camera, P, G, CARS, CAR_L, GAP, SOLIDS, DOORS, doorSolid, blocked, seatNear, toggleSit, keep: [avatar, marker, ...LABELS, ...DOORS.map(d => d.m)],
-  onStart() { toggleDir(false); document.exitPointerLock?.(); for (const k in keys) keys[k] = false; },
-  onEnd() { setTimeout(() => { resize(); applyGlobals(); }, 0); }                    /* dopo che three ha chiuso la sessione */
+  renderer, scene, camera, P, G, CARS, CAR_L, GAP, SOLIDS, DOORS, doorSolid, blocked, seatNear, toggleSit, keep: [avatar, marker, ...LABELS, ...DOORS.map(d => d.m)], playing: () => duel.active,
+  onStart() { duel.setVR(true); vrTable.start(); toggleDir(false); document.exitPointerLock?.(); for (const k in keys) keys[k] = false; },
+  onEnd() { vrTable.stop(); duel.setVR(false); setTimeout(() => { resize(); applyGlobals(); }, 0); }                    /* dopo che three ha chiuso la sessione */
 });
+const vrTable = createVRTable({ renderer, scene, rig: vr.rig, duel, P, send }); vr.keep(duel.root, vrTable.root, vrTable.dot);
 const vrBtn = $('vrbtn'), vrCheck = () => vr.supported().then(ok => vrBtn.classList.toggle('hidden', !ok));
 vrBtn.onclick = () => { startNow(true); vrBtn.blur(); vr.enter().catch(e => { console.warn('VR', e); toast('Il visore non risponde: ' + e.message); }); };
 vrCheck(); navigator.xr?.addEventListener?.('devicechange', vrCheck);                 /* visore collegato al PC dopo aver aperto la pagina */
 document.getElementById('load').remove();
 send({ t: 'ready' });
-window.__map = { SEATS, toggleSit, keys, blocked, updatePlayer, P, G, ROOMS, CARS, SOLIDS, DOORS, LAMPS, scene, camera, renderer, teleport, toggleDir, startNow, vr };
+window.__map = { SEATS, toggleSit, keys, blocked, updatePlayer, P, G, ROOMS, CARS, SOLIDS, DOORS, LAMPS, scene, camera, renderer, teleport, toggleDir, startNow, vr, duel, vrTable };
 renderer.setAnimationLoop(tick);

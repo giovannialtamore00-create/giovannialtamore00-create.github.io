@@ -18,13 +18,12 @@
 
 Luke Carder's page (`luke-carder/`) is still online but no longer on the Platypus list (2026-12-29).
 
-## Train in VR (step 1 built 2026-12-31: walk and sit; Meta Quest 3)
-- `treno/vr.js` does it all: "ENTRA IN VR" button, shown only when the browser has a headset. Left stick walks (grip or stick click = run), right stick turns 30 degrees, A/X or trigger sits and stands, B/Y recentres. Comfort numbers are at the top of the file.
+## Train in VR (built 2026-12-31: walk, sit, play the match on the table; Meta Quest 3)
+- `treno/vr.js` does it all: "ENTRA IN VR" button, shown only when the browser has a headset. Left stick walks (grip or stick click = run), right stick turns 30 degrees, A/X sits and stands (the trigger only sits), B/Y recentres. Comfort numbers are at the top of the file.
 - The headset on its own (`LIGHT`) loads the lighter models in `treno/assets/vr/` (5 MB instead of 31), cheaper materials, 6 lights instead of 12 and slower window scenery. A headset linked to a PC gets the full train. `?light=1` forces the light one.
-- A match starting, or the Train being paused, closes VR: the match is played on the flat screen until step 2.
+- Match in VR (`treno/vrtavolo.js`, plus the VR part of `tavolo.js`): point with either hand; trigger or grip picks a card, then a square, or hold and drag it there; pressing the picked card again puts it back. `HAND` in `tavolo.js` places the hand of cards: any higher or closer and it hides the front row from the ray.
+- Panels: right = score, turn, messages, buttons (also the friend's challenge while seated); left = the card you point at; middle = graveyard, choices, end of match. `trUi()` in `index.html` reads the page's own text and buttons and sends them (`ui`); the train answers `press` and the page clicks the real button, so new prompts show up by themselves.
+- The Train being paused closes VR (menu, shop, deck). Login, decks and match setup are flat pages.
 - Test without a headset: `treno/test/vr.html` (add `?light=1`), a fake Quest 3 with no sound; drive it with `FINTO.head`, `FINTO.left/right`, `FINTO.step(n)`.
-- New version from the source repo: redo the `vr.js` lines in `treno.js`, `divano.js` and `treno.html`, the iframe's `xr-spatial-tracking` in `index.html`, then rerun `treno/tools/modelli-leggeri.mjs`.
-- Known issues: real smoothness and comfort are not measured on a Quest 3 (heaviest spot: the bathroom, about 580 draws and 455,000 triangles for both eyes); a friend's challenge request is flat page text, so it can't be seen in VR.
-
-## Ideas (not built yet)
-- 2026-12-31, VR step 2: play the card match on the table in VR. Hand of cards in 3D with point/grab, on-screen text and buttons moved into the 3D world, challenge request visible in VR. Login, decks and match setup stay flat pages at first.
+- New version from the source repo: redo the `vr.js` lines in `treno.js`, `divano.js` and `treno.html`, the `vrTable`/`setVR` lines in `treno.js` and `tavolo.js`, the iframe's `xr-spatial-tracking` and the `trUi`/`trPress` block (with its calls) in `index.html`, then rerun `treno/tools/modelli-leggeri.mjs`.
+- Known issues: real smoothness and comfort are not measured on a Quest 3 (heaviest spot: the bathroom, about 580 draws and 455,000 triangles for both eyes); a match against a real friend was not played in VR, only against the bot, and the challenge up to the match being set up.

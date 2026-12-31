@@ -1,9 +1,10 @@
 /* Un Quest 3 finto per provare la VR senza visore: test/vr.html lo carica prima del treno.
-   FINTO.head = {x,y,z,yaw,pitch} testa nella stanza vera (yaw positivo = verso sinistra), FINTO.left/right = {axes:[x,y], buttons:Set},
+   FINTO.head = {x,y,z,yaw,pitch} testa nella stanza vera (yaw positivo = verso sinistra), FINTO.left/right = {axes:[x,y], buttons:Set, ray:{x,y,z,yaw,pitch} per puntare},
    FINTO.step(n, dt) fa scorrere n fotogrammi. Niente audio, nessuna attesa di tempo vero. */
 (() => {
   window.AudioContext = window.webkitAudioContext = undefined;
-  const real = performance.now.bind(performance); let clock = real(); performance.now = () => clock;
+  const real = performance.now.bind(performance); let clock = real(), seen = clock;
+  performance.now = () => { const r = real(), F = window.FINTO; if (!(F && F.session)) clock += r - seen; seen = r; return clock; };   /* fermo in VR (avanza con step), vero fuori */
   const F = window.FINTO = { head: { x: 0, y: 1.65, z: 0, yaw: 0, pitch: 0 }, left: { axes: [0, 0], buttons: new Set() }, right: { axes: [0, 0], buttons: new Set() }, tracked: true, session: null };
   const xf = (p, yaw, pitch) => {
     const a = Math.sin(yaw / 2), b = Math.cos(yaw / 2), c = Math.sin(pitch / 2), d = Math.cos(pitch / 2), o = { x: b * c, y: a * d, z: -a * c, w: b * d };
@@ -28,8 +29,8 @@
       if (!F.tracked) return null; const h = F.head, e = .032, c = Math.cos(h.yaw), n = Math.sin(h.yaw);
       return { transform: xf([h.x, h.y, h.z], h.yaw, h.pitch), views: [['left', -e], ['right', e]].map(([eye, d]) => ({ eye, projectionMatrix: proj, transform: xf([h.x + c * d, h.y, h.z - n * d], h.yaw, h.pitch) })) };
     },
-    getPose(sp) { const h = F.head, s = sp.h === 'left' ? -1 : 1, c = Math.cos(h.yaw), n = Math.sin(h.yaw), dx = .2 * s, dz = -.4; return F.tracked ? { transform: xf([h.x + c * dx + n * dz, h.y - .3, h.z - n * dx + c * dz], h.yaw, 0), emulatedPosition: false } : null; }
+    getPose(sp) { const r = F[sp.h].ray; if (r && F.tracked) return { transform: xf([r.x, r.y, r.z], r.yaw, r.pitch), emulatedPosition: false }; const h = F.head, s = sp.h === 'left' ? -1 : 1, c = Math.cos(h.yaw), n = Math.sin(h.yaw), dx = .2 * s, dz = -.4; return F.tracked ? { transform: xf([h.x + c * dx + n * dz, h.y - .3, h.z - n * dx + c * dz], h.yaw, 0), emulatedPosition: false } : null; }
   });
   Object.defineProperty(navigator, 'xr', { configurable: true, value: Object.assign(new EventTarget(), { isSessionSupported: async m => m === 'immersive-vr', requestSession: async () => F.session = new Session() }) });
-  F.step = (n = 1, dt = 1 / 72) => { for (let i = 0; i < n; i++) { clock += dt * 1000; const s = F.session, cb = s && s.cb; if (!cb) return i; s.cb = null; cb(clock, frame(s)); } return n; };
+  F.step = (n = 1, dt = 1 / 72) => { for (let i = 0; i < n; i++) { clock += dt * 1000; const s = F.session, cb = s && s.cb; if (!cb) return i; if (!s.said) { s.said = true; s.dispatchEvent(Object.assign(new Event('inputsourceschange'), { added: s.inputSources, removed: [] })); } s.cb = null; cb(clock, frame(s)); } return n; };
 })();

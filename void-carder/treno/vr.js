@@ -12,7 +12,8 @@ const SNAP = Math.PI / 6;        /* scatto di rotazione: 30 gradi */
 const DEAD = .18;                /* zona morta della levetta */
 const FADE = .16;                /* secondi per andare a nero quando ci si siede */
 const STAND_MIN = 1.35;          /* testa vera più bassa di così = si gioca da seduti, si alza la vista all'altezza normale */
-const SEE_AHEAD = 9;             /* metri di carrozza vicina disegnati oltre quella in cui sei */
+const DUEL_EYE = 1.45;           /* altezza degli occhi durante la partita: da 1,1 il tavolo si vede troppo di taglio */
+const SEE_AHEAD = 9;            /* metri di carrozza vicina disegnati oltre quella in cui sei */
 
 /* un modello con decine di pezzi diventa un pezzo per materiale, con materiali più economici */
 export function lighten(root) {
@@ -86,7 +87,7 @@ export function createVR(d) {
   const headYaw = () => yawOf(q.setFromAxisAngle(UP, rig.rotation.y).multiply(hq));
   function doAlign() {                                                                /* testa sopra il corpo, sguardo dove guarda P */
     rig.rotation.y += headYaw() - P.yaw; headWorld(v); rig.position.x += P.x - v.x; rig.position.z += P.z - v.z;
-    offY = P.seat ? P.seat.eye - hp.y : hp.y > STAND_MIN ? 0 : G.eye - hp.y; align = false; record();
+    offY = P.seat ? (d.playing() ? DUEL_EYE : P.seat.eye) - hp.y : hp.y > STAND_MIN ? 0 : G.eye - hp.y; align = false; record();
   }
   function record() { rec.x = P.x; rec.z = P.z; rec.yaw = P.yaw; }
 
@@ -103,8 +104,11 @@ export function createVR(d) {
   }
 
   /* ---------- comandi ---------- */
+  V.face = () => {                                                                    /* inizio e fine partita, tasto B al tavolo: di fronte al tavolo, all'altezza giusta */
+    if (V.on) pending = () => { if (P.seat) { P.x = P.seat.px; P.z = P.seat.pz; P.yaw = Math.atan2(Math.cos(P.seat.ry), Math.sin(P.seat.ry)); } align = true; };
+  };
   function sit() {
-    if (pending || (!P.seat && !seatNear())) return;
+    if (pending || d.playing() || (!P.seat && !seatNear())) return;
     pending = () => { toggleSit(); if (P.seat) { P.x = P.seat.px; P.z = P.seat.pz; P.eyeY = P.seat.eye; hintT = 5; } else hintT = 0; align = true; };
   }
   function input() {
@@ -116,13 +120,13 @@ export function createVR(d) {
       } else {
         if (Math.abs(x) > .65 && !turned) { turned = true; turnRig(-Math.sign(x) * SNAP); } else if (Math.abs(x) < .3) turned = false;
       }
-      const go = b(0) || b(4); if (go && !w.go) sit(); w.go = go;
-      const re = b(5); if (re && !w.re) align = true; w.re = re;
+      const go = b(4) || (b(0) && !P.seat); if (go && !w.go) sit(); w.go = go;         /* da seduti il grilletto serve per puntare */
+      const re = b(5); if (re && !w.re) { if (d.playing()) V.face(); else align = true; } w.re = re;
     }
   }
 
   /* ---------- solo le carrozze vicine ---------- */
-  let near = null;
+  let near = null; V.keep = (...o) => d.keep.push(...o);                               /* oggetti che si mostrano da soli */
   function cull(all) {
     if (!near) {
       near = []; const skip = new Set([rig, hint, ...d.keep]), bx = new THREE.Box3(); scene.updateMatrixWorld(true);
@@ -151,7 +155,7 @@ export function createVR(d) {
     const o = headInWall() ? 1 : fade; black.material.opacity = o; black.visible = o > 0;
     hintT = Math.max(0, hintT - dt); hint.visible = false;
     const s = !P.seat && seatNear(), fx = Math.cos(P.yaw), fz = Math.sin(P.yaw);
-    if (P.seat) { if (hintT > 0) say(['A: alzati'], P.seat.px + Math.sin(P.seat.ry) * .9, P.seat.eye - .2, P.seat.pz + Math.cos(P.seat.ry) * .9); }
+    if (P.seat) { if (hintT > 0 && !d.playing()) say(['A: alzati'], P.seat.px + Math.sin(P.seat.ry) * .9, P.seat.eye - .2, P.seat.pz + Math.cos(P.seat.ry) * .9); }
     else if (hintT > 0 && walked < 1.5) say(['Levetta sinistra: cammina', 'Levetta destra: girati', 'A: siediti'], P.x + fx * 1.4, G.eye - .15, P.z + fz * 1.4);
     else if (s) say(['A: siediti'], s.x, 1.25, s.z);
     cull(false);
@@ -167,7 +171,7 @@ export function createVR(d) {
       renderer.xr.setFoveation(1); renderer.xr.getReferenceSpace().addEventListener('reset', () => { align = true; });
     } catch (e) { s.end().catch(() => { }); throw e; }
     if (session !== s) return;                                                         /* chiusa mentre si preparava */
-    P.top = false; P.pitch = 0; align = true; walked = 0; hintT = 14; fade = 1; pending = null; was = {}; record(); V.on = true; onStart();
+    P.top = false; P.pitch = 0; align = true; walked = 0; hintT = 14; fade = 1; pending = null; was = {}; record(); V.on = true; onStart(); if (d.playing()) V.face();
   };
   V.exit = () => { if (session) session.end().catch(() => { }); };
   function leave() {
