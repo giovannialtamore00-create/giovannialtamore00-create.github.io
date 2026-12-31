@@ -1,0 +1,8 @@
+<!doctype html>
+<meta charset="utf-8">
+<!-- il treno vero con un visore finto davanti (finto-visore.js). ?light=1 = versione per il Quest da solo -->
+<script>
+fetch('../treno.html').then(r => r.text()).then(t => {
+  document.open(); document.write(t.replace('<head>', '<head><base href="../"><script src="test/finto-visore.js"><\/script>')); document.close();
+});
+</script>

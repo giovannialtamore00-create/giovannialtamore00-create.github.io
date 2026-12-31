@@ -10,7 +10,8 @@ const slotXZ = p => [(COLI[p[0]] - 1) * SX, (2 - +p[1]) * SZ];
 export function createDuel({ scene, camera, canvas, send }) {
   const root = new THREE.Group(); root.visible = false; scene.add(root);
   const hand = new THREE.Group(); hand.visible = false; camera.add(hand); scene.add(camera);
-  const D = { active: false };
+  const D = { active: false, root };
+  let vr = false, dragId = null; const dragAt = new THREE.Vector3();                  /* in VR (vrtavolo.js) la mano sta sul bordo del tavolo e la camera è la testa vera */
   let view = null, meta = {}, hover = null, top = false, dirX = 1, center = new THREE.Vector3(), time = 0;
   const board = new Map(), handCards = [], oppCards = [], floaters = [];
   const plane = (w, h) => new THREE.PlaneGeometry(w, h);
@@ -33,8 +34,8 @@ export function createDuel({ scene, camera, canvas, send }) {
     x.fillText(line, cx, y);
   }
   const RAR = { legendary: ['#e8c25a', '#6a4a10'], rare: ['#b98be8', '#3d2262'], common: ['#c9c2b4', '#4a4540'] };
-  function cardTex(c, owner) {
-    const d = meta[c.id] || { n: c.id, r: 'common', pt: c.pts, fx: '', art: '✦' };
+  function cardTex(c, owner, info) {
+    const d = info || meta[c.id] || { n: c.id, r: 'common', pt: c.pts, fx: '', art: '✦' };
     const key = [c.id, c.pts, owner, c.frz ? 1 : 0, c.mute ? 1 : 0, c.dim ? 1 : 0, d.n].join('|');
     return canvasTex(key, 256, 344, (x, W, H) => {
       const [hi, lo] = RAR[d.r] || RAR.common, own = owner === 'theirs' ? (view.col.theirs || '#e0524a') : (view.col.mine || '#3f8fe0');
@@ -131,7 +132,7 @@ export function createDuel({ scene, camera, canvas, send }) {
     while (handCards.length > v.hand.length) drop(handCards.pop());
     v.hand.forEach((c, i) => {
       let m = handCards[i];
-      if (!m) { m = new THREE.Mesh(plane(CW, CH), basic(null, { depthTest: false })); m.position.set(.3, -.5, -.6); hand.add(m); handCards[i] = m; }
+      if (!m) { m = new THREE.Mesh(plane(CW, CH), basic(null, { depthTest: vr })); if (vr) m.position.set(.35, .02, .25); else m.position.set(.3, -.5, -.6); hand.add(m); handCards[i] = m; }
       m.userData = { id: c.id, sel: c.sel, hit: { kind: 'hand', id: c.id } }; setTex(m, cardTex(c, 'mine')); m.renderOrder = 100 + i;
     });
     /* le carte coperte in mano all'avversario */
@@ -180,13 +181,42 @@ export function createDuel({ scene, camera, canvas, send }) {
     else if (h && h.pos && view.board[h.pos]) send({ t: 'hover', id: view.board[h.pos].id, pos: h.pos });
     canvas.style.cursor = h && h.kind !== 'deck' ? 'pointer' : 'default';
   }
-  canvas.addEventListener('pointermove', e => { if (D.active) { at(e); hoverNow(); } });
-  canvas.addEventListener('pointerdown', e => {
-    if (!D.active || e.button) return; at(e); const h = pick(); if (!h) return;
+  canvas.addEventListener('pointermove', e => { if (D.active && !vr) { at(e); hoverNow(); } });
+  canvas.addEventListener('pointerdown', e => { if (!D.active || vr || e.button) return; at(e); D.press(pick()); });
+  D.press = h => {
+    if (!h) return;
     if (h.kind === 'hand') send({ t: 'act', a: 'hand', d: { id: h.id } });
     else if (h.kind === 'cell') send({ t: 'act', a: 'cell', d: { pos: h.pos } });
     else if (h.kind === 'gy') send({ t: 'act', a: 'gy', d: { who: String(h.who === 'me' ? view.idx : 1 - view.idx) } });
-  });
+  };
+
+  /* ---------- VR: stesse carte e caselle, puntate col raggio di vrtavolo.js ---------- */
+  D.setVR = on => {
+    if (vr === on) return; vr = on; hover = null; dragId = null; top = false;
+    (on ? root : camera).add(hand); hand.visible = D.active;
+    for (const m of handCards) { m.material.depthTest = on; m.rotation.set(0, 0, 0); if (on) m.position.set(0, .05, .4); else m.position.set(0, -.5, -.6); }
+    if (!on) camPos.set(center.x - dirX * .6, center.y + .74, center.z);
+  };
+  D.pickRay = (r, noHand) => {
+    const objs = [...(noHand ? [] : handCards), ...board.values(), ...ORDER.map(p => slots[p].bg), gyMe.top, gyOp.top, felt];
+    const h = r.intersectObjects(objs, false)[0]; if (!h) return null;
+    const u = h.object.userData; return { dist: h.distance, hit: u.hit || (u.kind && u.kind !== 'deck' ? u : null) };
+  };
+  D.point = h => { hover = h; };
+  D.legal = pos => !!view && view.hl[pos] === 'legal';
+  D.selected = () => { const c = view && view.hand.find(q => q.sel); return c ? c.id : null; };
+  D.info = h => {
+    const c = h && view && (h.kind === 'hand' ? view.hand.find(q => q.id === h.id) : h.kind === 'cell' ? view.board[h.pos] : null), d = c && meta[c.id];
+    return d ? { ...d, pts: c.pts } : null;
+  };
+  D.cardImage = c => cardTex(c, c.mine ? 'mine' : 'theirs', c).image;
+  const tablePlane = new THREE.Plane(), UP = new THREE.Vector3(0, 1, 0), pt = new THREE.Vector3();
+  D.drag = (id, r) => {                                                              /* la carta segue il raggio, appena sopra il tavolo */
+    dragId = null; if (!id) return;
+    tablePlane.setFromNormalAndCoplanarPoint(UP, pt.set(center.x, center.y + .05, center.z));
+    if (!r.intersectPlane(tablePlane, pt)) return; root.worldToLocal(pt);
+    if (Math.abs(pt.x) < .45 && pt.z > -.42 && pt.z < .4) { dragId = id; dragAt.copy(pt); }
+  };
   window.addEventListener('wheel', e => { if (D.active) top = e.deltaY > 0; }, { passive: true });
 
   /* ---------- avvio, ciclo, fine ---------- */
@@ -206,6 +236,22 @@ export function createDuel({ scene, camera, canvas, send }) {
   const camPos = new THREE.Vector3(), want = new THREE.Vector3(), look = new THREE.Vector3();
   D.frame = dt => {
     if (!D.active || !view) return; time += dt;
+    const k = 1 - Math.exp(-dt * 10), n = handCards.length;
+    if (vr) vrHand(k, n); else flatHand(dt, k, n);
+    boardFrame(dt, k);
+  };
+  /* valori da bilanciare: la mano in VR, sul bordo del tavolo verso di te */
+  const HAND = { y: -.06, z: .55, tilt: -.9, size: .62 };
+  function vrHand(k, n) {
+    const step = Math.min(CW * HAND.size * 1.07, .95 / Math.max(1, n));
+    handCards.forEach((m, i) => {
+      const id = m.userData.id, held = id === dragId, hov = hover && hover.kind === 'hand' && hover.id === id, up = hov ? .02 : m.userData.sel ? .015 : 0;
+      if (held) want.set(dragAt.x, .05, dragAt.z); else want.set((i - (n - 1) / 2) * step, HAND.y + up * .8 + i * .0004, HAND.z + up * .3);
+      m.position.lerp(want, held ? Math.min(1, k * 2.5) : k); m.rotation.x += ((held ? -Math.PI / 2 : HAND.tilt) - m.rotation.x) * k;
+      const s = held ? .9 : HAND.size * (hov ? 1.12 : m.userData.sel ? 1.08 : 1); m.scale.setScalar(m.scale.x + (s - m.scale.x) * k); m.renderOrder = hov || held ? 30 : 10 + i;
+    });
+  }
+  function flatHand(dt, k, n) {
     /* la testa si sporge sul tavolo; rotella = dall'alto */
     const narrow = Math.max(0, 1.3 - camera.aspect);
     const back = top ? .05 : .6 + narrow * .5, up = top ? 1.05 + narrow * .7 : .74 + narrow * .6;
@@ -213,7 +259,6 @@ export function createDuel({ scene, camera, canvas, send }) {
     look.set(center.x - dirX * (top ? 0 : .03), center.y - (top ? 0 : .03), center.z);
     camera.up.set(0, 1, 0); camera.position.copy(camPos); camera.lookAt(look); camera.updateMatrixWorld();
     hand.visible = !top;
-    const k = 1 - Math.exp(-dt * 10), n = handCards.length;
     const halfH = Math.tan(camera.fov * Math.PI / 360) * .6, halfW = halfH * camera.aspect;
     const scale = Math.min(.86, halfW * 2 / (CW * 6)), step = Math.min(CW * scale * 1.03, (halfW * 1.7) / Math.max(1, n));
     handCards.forEach((m, i) => {
@@ -222,6 +267,8 @@ export function createDuel({ scene, camera, canvas, send }) {
       const y = -halfH + CH * scale * .27 + (hov ? CH * scale * .55 : sel ? CH * scale * .3 : 0);   /* le carte spuntano dal basso: si alzano al passaggio */
       m.position.lerp(want.set(o * step, y, -.6), k); m.scale.setScalar(m.scale.x + (s - m.scale.x) * k); m.renderOrder = hov ? 130 : 100 + i;
     });
+  }
+  function boardFrame(dt, k) {
     for (const [pos, m] of board) {
       const u = m.userData; m.position.lerp(u.tp, k);
       if (u.hold > 0) { u.hold -= dt; if (u.hold <= 0 && (!view.board[pos] || view.board[pos].id !== u.id)) { drop(m); board.delete(pos); apply(view); } }
@@ -237,6 +284,6 @@ export function createDuel({ scene, camera, canvas, send }) {
       g.opacity = o; g.color.setHex(col); slots[pos].glow.position.y = view.board[pos] && o ? .013 : .006;
     }
     for (let i = floaters.length - 1; i >= 0; i--) { const f = floaters[i]; f.t += dt; f.s.position.y += dt * .08; f.s.material.opacity = Math.max(0, Math.min(1, 2 - f.t * 1.4)); if (f.t > 1.4) { root.remove(f.s); f.s.material.dispose(); floaters.splice(i, 1); } }
-  };
+  }
   return D;
 }

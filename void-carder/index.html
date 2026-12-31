@@ -1406,9 +1406,9 @@ let db=null;
 const $=id=>document.getElementById(id);
 const sleep=ms=>new Promise(r=>setTimeout(r,ms));
 let toastT=0;
-function toast(t){const e=$('toast');e.textContent=t;e.classList.add('on');clearTimeout(toastT);toastT=setTimeout(()=>e.classList.remove('on'),2400);}
-function banner(t){const e=$('banner');e.textContent=t;e.classList.add('on');}
-function unbanner(){$('banner').classList.remove('on');}
+function toast(t){const e=$('toast');e.textContent=t;e.classList.add('on');clearTimeout(toastT);toastT=setTimeout(()=>{e.classList.remove('on');trUi();},2400);trUi();}
+function banner(t){const e=$('banner');e.textContent=t;e.classList.add('on');trUi();}
+function unbanner(){$('banner').classList.remove('on');trUi();}
 
 /* ---------- viste ---------- */
 const CARD_ART={jester:'🃏',owl:'🦉',snail:'🐌',goblin:'👺',toad:'⭕',paparazzo:'📸',straycat:'🐈',candle:'🕯️',coach:'🏋️',pinata:'🪅',panda:'🐼',flower:'🌼',martin:'⛏️',plant:'🪴',tower:'🏰',napoleon:'🐴',smoker:'🚬',snowman:'⛄',queen:'🐝',spider:'🕷️',golden:'🌟',doll:'🪆',hopeless:'🧨',bears:'🐻',fanuzzi:'🎩',octopus:'🐙',pope:'⛪',punk:'🎸',whale:'🐋',cata:'☄️',turtle:'🐢',coral:'🪸',beaver:'🦫',mouse:'🐭',javelin:'🎯',tobacco:'🍂',lumber:'🪵',gargoyle:'🗿',coffee:'☕',puppy:'🐶',dog:'🐺',taeg:'🔫',cactus:'🌵',frog:'🐸',orchid:'🌺',bull:'🐂',sniper:'🔭',parasite:'🦠',computer:'💻',caterpillar:'🐛',narciso:'🪞',penguin:'🐧',parrot:'🦜',metro:'🚇',atomic:'☢️',icecream:'🍦',nerd:'🤓',wrestler:'🤼',wall:'🧱',muddy:'🌊',flamingo:'🦩'};
@@ -1761,7 +1761,7 @@ function render(){
   if(S.scr==='game'&&!S.solo&&S.g&&S.g.over)payout(S.g,S.idx);
   if(S.scr==='menu'||S.scr==='comp'){const got=checkMissions();if(got.length)toast(L('Missioni completate: +','Missions completed: +')+got.reduce((t,id)=>t+MISSIONS.find(m=>m.id===id).coins,0)+' spicci');}
   if(S.scr==='auth')h=vAuth();else if(S.scr==='menu')h=vMenu();else if(S.scr==='shop')h=vShop();else if(S.scr==='pack')h=vPack();else if(S.scr==='lobby')h=vLobby();else if(S.scr==='game')h=vGame();else if(S.scr==='first')h=vFirst();else if(S.scr==='coll')h=vColl();else if(S.scr==='comp')h=vComp();else if(S.scr==='train')h='';else if(S.scr==='deck')h=vDeck();else h=vMsg();
-  $('app').innerHTML=h+(S.rules?rulesH():'');trainShow();trView();
+  $('app').innerHTML=h+(S.rules?rulesH():'');trainShow();trView();trUi();
   const inp=$('codein');if(inp){inp.value=S.codeIn;}
   const lg=$('log');if(lg)lg.scrollTop=lg.scrollHeight;const lm=$('logm');if(lm)lm.scrollTop=lm.scrollHeight;
 }
@@ -2307,7 +2307,7 @@ function trainOpen(code,me){
   trainClose();
   const T=S.train={code,me,doc:null,peer:null,peerN:-1,peerSeen:0,s:null,want:false,lastGame:null,n:0,sent:'',sentAt:0,busy:false,starting:false,unsubs:[]};
   const d=document.createElement('div');d.id='train';
-  d.innerHTML='<iframe id="trframe" src="treno/treno.html" title="'+L('Il treno','The train')+'" allow="autoplay; fullscreen"></iframe><div id="trbox"></div><div id="trask"></div>';
+  d.innerHTML='<iframe id="trframe" src="treno/treno.html" title="'+L('Il treno','The train')+'" allow="autoplay; fullscreen; xr-spatial-tracking"></iframe><div id="trbox"></div><div id="trask"></div>';
   document.body.appendChild(d);
   d.addEventListener('click',e=>{const b=e.target.closest('[data-tr]');if(!b)return;
     if(b.dataset.tr==='exit')trainExit();
@@ -2387,6 +2387,42 @@ function trainHud(){
     '<small>'+L('Contano spicci, serie e carte. Le carte distrutte si perdono.','Coins, streak and cards count. Destroyed cards are lost.')+'</small></div>'+
     '<button class="btn pri" data-tr="duel">'+(T.want?L('Annulla (F)','Cancel (F)'):L('Sfida (F)','Challenge (F)'))+'</button>':'';
   if(ask.dataset.h!==a){ask.dataset.h=a;ask.innerHTML=a;}
+  trUi();
+}
+/* Visore: il testo e i tasti della pagina non si vedono in VR, quindi il treno li ridisegna su pannelli (treno/vrtavolo.js).
+   Si legge quello che c'è già sulla pagina; il treno risponde con {t:'press',k} e qui si preme il tasto vero. */
+const trTxt=t=>t.replace(/\s+/g,' ').trim().replace(' (F)','').replace('Passa il mouse sul campo e clicca','Punta il campo e scegli').replace('Hover the field and click','Point at the field and pick');
+const TRUI_SKIP=['log','endlog','rules','trflat','copy'];
+const trKey=el=>JSON.stringify(Object.assign({},el.dataset));
+const trUiRoot=()=>S.scr==='train'?$('trask'):trOver()?$('app'):null;
+function trLines(el){
+  const out=[];let cur='';const nl=()=>{const t=trTxt(cur);if(t)out.push(t);cur='';};
+  const walk=n=>{for(const c of n.childNodes){
+    if(c.nodeType===3)cur+=c.data;
+    else if(c.nodeType===1&&c.tagName!=='BUTTON'&&!c.matches('.cards,.log')){const b=/^(DIV|P|H2|H3|SMALL|BR)$/.test(c.tagName);if(b)nl();walk(c);if(b)nl();}
+  }};
+  walk(el);nl();return out;
+}
+const trBtns=el=>[...el.querySelectorAll('button[data-act],button[data-tr]')].filter(b=>!TRUI_SKIP.includes(b.dataset.act)&&b.dataset.act!=='gy').map(b=>({l:trTxt(b.textContent),k:trKey(b),p:b.classList.contains('pri')}));
+function trUi(){
+  const T=S.train;if(!T||!T.ready)return;
+  const root=trUiRoot(),u={lines:[],bt:[]},on=['banner','toast'].map($).find(e=>e&&e.classList.contains('on'));
+  if(on)u.say=on.textContent;
+  if(root&&S.scr==='game'&&S.g){
+    const q=s=>root.querySelector(s),sc=q('.hd .score'),tu=q('.hd .turn'),box=S.rules||S.logOpen?null:q('.modal .box');
+    if(sc)u.score=sc.textContent;
+    if(tu){u.turn=tu.textContent;u.my=tu.classList.contains('mine');}
+    for(const e of root.querySelectorAll('.bar,.prompt')){u.lines.push(...trLines(e));u.bt.push(...trBtns(e));}
+    if(!S.confirmExit&&!box)u.bt.push(...[...root.querySelectorAll('.hd [data-act="exit"]')].map(b=>({l:b.textContent,k:trKey(b)})));
+    if(box)u.box={lines:trLines(box),bt:trBtns(box),cards:[...box.querySelectorAll('.cards .mini')].map(m=>{
+      const c=m.querySelector('.card'),id=c.dataset.cid,d=CARDS[id];
+      return {id,pts:+c.querySelector('.pc').textContent,mine:c.classList.contains('mine'),k:m.dataset.act?trKey(m):null,n:d.n,r:d.r,pt:d.pt,fx:fxT(id),art:CARD_ART[id]||'✦'};})};
+  }else if(root){u.lines=trLines(root);u.bt=trBtns(root);}
+  const j=JSON.stringify(u);if(j!==T.ui){T.ui=j;trSend({t:'ui',u});}
+}
+function trPress(k){
+  const root=trUiRoot();if(!root)return;
+  const el=[...root.querySelectorAll('[data-act],[data-tr]')].find(b=>trKey(b)===k);if(el)el.click();
 }
 /* la sfida diegetica: nel treno la partita si vede sul tavolino della cabina (treno/tavolo.js) */
 const trOver=()=>!!(S.train&&S.train.ready&&!S.train.flat&&(S.scr==='game'||S.scr==='lobby'));
@@ -2441,9 +2477,10 @@ function trainClose(){
 function trainExit(){trainClose();S.scr='menu';S.err='';render();}
 window.addEventListener('message',e=>{
   const m=e.data,T=S.train,fr=$('trframe');if(!T||!m||!m.treno||!fr||e.source!==fr.contentWindow)return;
-  if(m.t==='ready'){T.ready=true;if(T.me)trSend({t:'spawn',side:1});if(T.peer)trainPeer();if(S.scr!=='train'&&!(S.scr==='game'||S.scr==='lobby'))trSend({t:'pause',v:true});if(S.scr==='game'||S.scr==='lobby')render();}
+  if(m.t==='ready'){T.ready=true;T.ui='';trUi();if(T.me)trSend({t:'spawn',side:1});if(T.peer)trainPeer();if(S.scr!=='train'&&!(S.scr==='game'||S.scr==='lobby'))trSend({t:'pause',v:true});if(S.scr==='game'||S.scr==='lobby')render();}
   else if(m.t==='state')T.s=m.s;
   else if(m.t==='challenge')trainWant();
+  else if(m.t==='press')trPress(m.k);
   else if(m.t==='act'&&trOver()&&S.scr==='game'&&!S.gyView&&!S.confirmExit&&['hand','cell','gy'].includes(m.a))act(m.a,{dataset:m.d||{}});
   else if(m.t==='hover'&&trOver()&&CARDS[m.id])setInfo(m.id,m.pos||null);
 });
